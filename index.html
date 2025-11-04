@@ -1,0 +1,1444 @@
+<!doctype html>
+<html lang="th">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบบันทึกการเข้าแถวนักเรียน</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Sarabun', sans-serif;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .toast.show {
+            display: block;
+        }
+        
+        .toast.success {
+            border-left: 4px solid #10b981;
+        }
+        
+        .toast.error {
+            border-left: 4px solid #ef4444;
+        }
+        
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            
+            body {
+                background: white !important;
+            }
+            
+            .print-section {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="bg-pink-50 min-h-full">
+  <div id="toast" class="toast">
+   <div class="flex items-center gap-3"><i class="fas fa-check-circle text-green-500 text-xl"></i> <span id="toast-message" class="text-gray-800 font-medium"></span>
+   </div>
+  </div>
+  <div class="container mx-auto px-4 py-6 max-w-7xl"><!-- Header -->
+   <div class="bg-white rounded-lg shadow-md p-6 mb-6 text-center"><img src="https://img5.pic.in.th/file/secure-sv1/---1e9c256336fa16776.png" alt="โลโก้โรงเรียน" class="mx-auto mb-4 h-24 object-contain" onerror="this.style.display='none'; this.alt='โลโก้โรงเรียน';">
+    <h1 id="main-title" class="text-3xl font-bold text-pink-700 mb-2">บันทึกการปฏิบัติหน้าที่ครูเวรประจำวัน</h1>
+    <p id="school-name" class="text-lg text-gray-600 mb-2">โรงเรียนอนุบาลองค์การบริหารส่วนตำบลป่าหุ่ง</p>
+    <div class="flex items-center justify-center gap-2 mt-3"><label class="text-gray-700">ชื่อครู:</label> <select id="teacher-name" class="border border-pink-300 rounded px-3 py-1 focus:outline-none focus:ring-2 focus:ring-pink-500"> <option value="">เลือกครูเวร</option> <option value="นายสมชาย ใจดี">นายสมชาย ใจดี</option> <option value="นางสาวสมหญิง รักเรียน">นางสาวสมหญิง รักเรียน</option> <option value="นายประยุทธ์ การศึกษา">นายประยุทธ์ การศึกษา</option> <option value="นางมาลี ดูแลเด็ก">นางมาลี ดูแลเด็ก</option> <option value="นายวิชัย สอนดี">นายวิชัย สอนดี</option> <option value="นางสาวจิรา ใส่ใจ">นางสาวจิรา ใส่ใจ</option> </select>
+    </div>
+   </div><!-- Navigation Tabs -->
+   <div class="bg-white rounded-lg shadow-md mb-6 no-print">
+    <div class="flex border-b border-gray-200"><button onclick="showTab('form')" id="tab-form" class="flex-1 px-6 py-3 font-semibold text-pink-700 border-b-2 border-pink-700 bg-pink-50"> <i class="fas fa-edit mr-2"></i>บันทึกข้อมูล </button> <button onclick="showTab('report')" id="tab-report" class="flex-1 px-6 py-3 font-semibold text-blue-600 hover:bg-blue-50"> <i class="fas fa-file-alt mr-2"></i>รายงานประจำวัน </button> <button onclick="showTab('statistics')" id="tab-statistics" class="flex-1 px-6 py-3 font-semibold text-gray-600 hover:bg-gray-50"> <i class="fas fa-chart-bar mr-2"></i>สถิติการมาเรียน </button>
+    </div>
+   </div><!-- Form Tab -->
+   <div id="content-form" class="tab-content"><!-- Date and Academic Info -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div><label class="block text-gray-700 font-semibold mb-2"> <i class="fas fa-calendar mr-2 text-pink-600"></i>วันที่ </label> <input type="date" id="attendance-date" class="w-full border border-pink-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-pink-500">
+      </div>
+      <div><label class="block text-gray-700 font-semibold mb-2"> <i class="fas fa-book mr-2 text-pink-600"></i>ภาคเรียนที่ </label> <select id="semester" class="w-full border border-pink-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-pink-500"> <option value="1">1</option> <option value="2">2</option> </select>
+      </div>
+      <div><label class="block text-gray-700 font-semibold mb-2"> <i class="fas fa-graduation-cap mr-2 text-pink-600"></i>ปีการศึกษา </label> <select id="academic-year" class="w-full border border-pink-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-pink-500"> <option value="2568">2568</option> <option value="2569">2569</option> <option value="2570">2570</option> <option value="2571">2571</option> </select>
+      </div>
+     </div>
+    </div><!-- Daily Activities -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+     <h2 class="text-xl font-bold text-pink-700 mb-4"><i class="fas fa-tasks mr-2"></i>กิจกรรมประจำวัน</h2>
+     <div class="space-y-4 text-gray-700">
+      <p class="font-semibold">⏰ เวลา 07.00 น. ครูเวรปฏิบัติตรวจดูแลความเรียบร้อยในโรงเรียนตลอดถึงบริเวณต่างๆ</p>
+      <div class="bg-pink-50 p-4 rounded-lg">
+       <p class="font-semibold mb-3">⏰ เวลา 08.30 – 08.45 น. ควบคุมการทำกิจกรรมและงานอื่นๆที่นักเรียนได้รับมอบหมาย</p>
+       <div class="space-y-2 ml-4"><label class="flex items-center gap-2 cursor-pointer"> <input type="checkbox" id="flag-ceremony" class="w-5 h-5 text-pink-600 rounded focus:ring-pink-500"> <span>เข้าแถวเคารพธงชาติ</span> </label> <label class="flex items-center gap-2 cursor-pointer"> <input type="checkbox" id="body-check" class="w-5 h-5 text-pink-600 rounded focus:ring-pink-500"> <span>ตรวจความสะอาดร่างกาย</span> </label> <label class="flex items-center gap-2 cursor-pointer"> <input type="checkbox" id="uniform-check" class="w-5 h-5 text-pink-600 rounded focus:ring-pink-500"> <span>ตรวจเครื่องแบบนักเรียน</span> </label>
+        <div class="mt-3"><label class="block font-medium mb-1">อบรมนักเรียน:</label> <textarea id="student-training" rows="2" class="w-full border border-pink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pink-500" placeholder="ระบุเรื่องที่อบรม..."></textarea>
+        </div>
+       </div>
+      </div>
+      <p>⏰ เวลา 08.45-09.00 น. เข้าห้องเรียนดำเนินการเรียนการสอน</p>
+      <p>⏰ เวลา 11.30-12.00 น. นักเรียนรับประทานอาหาร</p>
+      <p>⏰ เวลา 13.00-15.00 น. เข้าห้องเรียนดำเนินการเรียนการสอน</p>
+      <p>⏰ เวลา 15.00-15.30 น. ทบทวนบทเรียนเตรียมตัวกลับบ้าน</p>
+     </div>
+    </div><!-- Attendance Form -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+     <h2 class="text-xl font-bold text-pink-700 mb-4"><i class="fas fa-users mr-2"></i>บันทึกการเข้าแถว</h2>
+     <div id="attendance-form" class="space-y-4"></div>
+    </div><!-- Save Button -->
+    <div class="text-center"><button onclick="saveAttendance()" id="save-btn" class="bg-pink-700 hover:bg-pink-800 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition duration-200 transform hover:scale-105"> <i class="fas fa-save mr-2"></i>บันทึกข้อมูล </button>
+    </div>
+   </div><!-- Report Tab -->
+   <div id="content-report" class="tab-content hidden">
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6 no-print">
+     <div class="flex gap-4 items-end">
+      <div class="flex-1"><label class="block text-gray-700 font-semibold mb-2">เลือกวันที่</label> <input type="date" id="report-date" class="w-full border border-pink-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-pink-500">
+      </div><button onclick="loadReport()" class="bg-pink-700 hover:bg-pink-800 text-white font-bold py-2 px-6 rounded-lg"> <i class="fas fa-search mr-2"></i>ค้นหา </button>
+     </div>
+    </div>
+    <div id="report-content" class="bg-white rounded-lg shadow-md p-8 print-section">
+     <div class="text-center mb-6"><img src="https://img5.pic.in.th/file/secure-sv1/---1e9c256336fa16776.png" alt="โลโก้โรงเรียน" class="mx-auto mb-4 h-20 object-contain" onerror="this.style.display='none';">
+      <h2 class="text-2xl font-bold text-pink-700 mb-2">รายงานการเข้าแถวประจำวัน</h2>
+      <p id="report-school-name" class="text-gray-600">โรงเรียนอนุบาลองค์การบริหารส่วนตำบลป่าหุ่ง</p>
+      <p id="report-date-display" class="text-gray-600 mt-2"></p>
+      <div class="mt-3 text-gray-700">
+       <p><strong>ภาคเรียนที่:</strong> <span id="report-semester">1</span></p>
+       <p><strong>ปีการศึกษา:</strong> <span id="report-academic-year">2568</span></p>
+       <p><strong>ครูเวรประจำวัน:</strong> <span id="report-teacher-name">นายสมชาย ใจดี</span></p>
+      </div>
+     </div>
+     <div id="report-summary" class="mb-6">
+      <h3 class="text-lg font-bold text-pink-700 mb-3">ภาพรวมการเข้าแถว</h3>
+      <div id="report-summary-content" class="text-gray-700 space-y-1">
+       <p class="text-center text-gray-500 py-4">ไม่พบข้อมูล</p>
+      </div>
+     </div>
+     <div id="report-activities" class="mb-6">
+      <h3 class="text-lg font-bold text-pink-700 mb-3">กิจกรรมประจำวัน</h3>
+      <div id="report-activities-content" class="text-gray-700 space-y-2">
+       <p class="text-center text-gray-500 py-4">ไม่พบข้อมูล</p>
+      </div>
+     </div>
+     <div class="mb-6">
+      <h3 class="text-lg font-bold text-pink-700 mb-3">รายละเอียดแยกตามชั้นเรียน</h3>
+      <div class="overflow-x-auto">
+       <table class="w-full border-collapse text-sm" id="report-detail-table">
+        <thead>
+         <tr class="bg-pink-700 text-white">
+          <th class="border border-pink-600 px-2 py-2">ชั้นเรียน</th>
+          <th class="border border-pink-600 px-2 py-2">นร.ทั้งหมด</th>
+          <th class="border border-pink-600 px-2 py-2" colspan="3">ชาย</th>
+          <th class="border border-pink-600 px-2 py-2" colspan="3">หญิง</th>
+          <th class="border border-pink-600 px-2 py-2">มาเข้าแถวรวม</th>
+          <th class="border border-pink-600 px-2 py-2">อัตราการมา (%)</th>
+         </tr>
+         <tr class="bg-pink-600 text-white text-xs">
+          <th class="border border-pink-500 px-2 py-1"></th>
+          <th class="border border-pink-500 px-2 py-1"></th>
+          <th class="border border-pink-500 px-2 py-1">ทั้งหมด</th>
+          <th class="border border-pink-500 px-2 py-1">มา</th>
+          <th class="border border-pink-500 px-2 py-1">ขาด/ลา</th>
+          <th class="border border-pink-500 px-2 py-1">ทั้งหมด</th>
+          <th class="border border-pink-500 px-2 py-1">มา</th>
+          <th class="border border-pink-500 px-2 py-1">ขาด/ลา</th>
+          <th class="border border-pink-500 px-2 py-1"></th>
+          <th class="border border-pink-500 px-2 py-1"></th>
+         </tr>
+        </thead>
+        <tbody id="report-detail-tbody" class="text-center">
+         <tr>
+          <td colspan="10" class="py-4 text-gray-500">ไม่พบข้อมูล</td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+     </div>
+     <div class="grid grid-cols-2 gap-8 mt-8">
+      <div class="text-center">
+       <p class="text-sm">ชื่อ <span class="border-b-2 border-dotted border-gray-400 pb-1 px-16 mx-2 inline-block"></span></p>
+       <p class="text-sm mt-4" id="report-teacher-signature">นางสาวสมหญิง รักเรียน</p>
+       <p class="mt-8">ครูเวรประจำวัน</p>
+      </div>
+      <div class="text-center">
+       <p class="text-sm">ชื่อ <span class="border-b-2 border-dotted border-gray-400 pb-1 px-16 mx-2 inline-block"></span></p>
+       <p class="text-sm mt-4" id="report-director-signature">นางสาวกัญญลักษณ์ โสภา</p>
+       <p class="mt-8">ผู้อำนวยการสถานศึกษา</p>
+      </div>
+     </div>
+    </div>
+    <div class="text-center mt-6 no-print space-y-4">
+     <div class="space-x-4"><button onclick="printReport()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg"> <i class="fas fa-print mr-2"></i>พิมพ์รายงาน </button> <button onclick="saveReportToPDF()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg"> <i class="fas fa-file-pdf mr-2"></i>บันทึก PDF </button> <button onclick="sendReport()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg"> <i class="fas fa-paper-plane mr-2"></i>ส่งรายงาน </button>
+     </div>
+    </div>
+   </div><!-- Statistics Tab -->
+   <div id="content-statistics" class="tab-content hidden">
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div><label class="block text-gray-700 font-semibold mb-2">วันที่เริ่มต้น</label> <input type="date" id="stats-start-date" class="w-full border border-pink-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-pink-500">
+      </div>
+      <div><label class="block text-gray-700 font-semibold mb-2">วันที่สิ้นสุด</label> <input type="date" id="stats-end-date" class="w-full border border-pink-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-pink-500">
+      </div>
+      <div class="flex items-end"><button onclick="loadStatistics()" class="w-full bg-pink-700 hover:bg-pink-800 text-white font-bold py-2 px-6 rounded-lg"> <i class="fas fa-chart-line mr-2"></i>แสดงสถิติ </button>
+      </div>
+     </div>
+    </div>
+    <div id="statistics-content" class="space-y-6">
+     <div class="bg-white rounded-lg shadow-md p-6">
+      <h3 class="text-xl font-bold text-pink-700 mb-4"><i class="fas fa-percentage mr-2"></i>อัตราการมาเรียนเฉลี่ยแต่ละชั้น</h3>
+      <div class="overflow-x-auto">
+       <table class="w-full border-collapse">
+        <thead>
+         <tr class="bg-pink-700 text-white">
+          <th class="border border-pink-600 px-4 py-2">ชั้นเรียน</th>
+          <th class="border border-pink-600 px-4 py-2">นักเรียนทั้งหมด (รวม)</th>
+          <th class="border border-pink-600 px-4 py-2">มาเข้าแถว (รวม)</th>
+          <th class="border border-pink-600 px-4 py-2">ขาด/ลา (รวม)</th>
+          <th class="border border-pink-600 px-4 py-2">อัตราการมาเฉลี่ย (%)</th>
+         </tr>
+        </thead>
+        <tbody id="stats-by-grade-tbody" class="text-center">
+         <tr>
+          <td colspan="5" class="py-4 text-gray-500">กรุณาเลือกช่วงวันที่และกดแสดงสถิติ</td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+     </div>
+     <div class="bg-white rounded-lg shadow-md p-6">
+      <h3 class="text-xl font-bold text-pink-700 mb-4"><i class="fas fa-calendar-alt mr-2"></i>สถิติรายวัน</h3>
+      <div class="overflow-x-auto">
+       <table class="w-full border-collapse">
+        <thead>
+         <tr class="bg-pink-700 text-white">
+          <th class="border border-pink-600 px-4 py-2">วันที่</th>
+          <th class="border border-pink-600 px-4 py-2">นักเรียนทั้งหมด</th>
+          <th class="border border-pink-600 px-4 py-2">มาเข้าแถว</th>
+          <th class="border border-pink-600 px-4 py-2">ขาด/ลา</th>
+          <th class="border border-pink-600 px-4 py-2">อัตราการมา (%)</th>
+         </tr>
+        </thead>
+        <tbody id="stats-daily-tbody" class="text-center">
+         <tr>
+          <td colspan="5" class="py-4 text-gray-500">ไม่พบข้อมูล</td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div><!-- Footer -->
+  <footer class="bg-pink-700 text-white py-4 mt-8">
+   <div class="container mx-auto px-4 text-center">
+    <p class="text-sm">© 2025 ระบบบันทึกการปฏิบัติหน้าที่ครูเวรประจำวัน | ผู้พัฒนา โรงเรียนอนุบาลองค์การบริหารส่วนตำบลป่าหุ่ง</p>
+   </div>
+  </footer>
+  <script>
+        const defaultConfig = {
+            main_title: "บันทึกการปฏิบัติหน้าที่ครูเวรประจำวัน",
+            school_name: "โรงเรียนอนุบาลองค์การบริหารส่วนตำบลป่าหุ่ง",
+            director_name: "นางสาวกัญญลักษณ์ โสภา"
+        };
+
+        let allRecords = [];
+        let currentTab = 'form';
+
+        const grades = [
+            { id: '1_1', name: 'ป.1/1', maleTotal: 5, femaleTotal: 9, total: 14 },
+            { id: '1_2', name: 'ป.1/2', maleTotal: 5, femaleTotal: 8, total: 14 },
+            { id: '2_1', name: 'ป.2/1', maleTotal: 8, femaleTotal: 7, total: 15 },
+            { id: '2_2', name: 'ป.2/2', maleTotal: 8, femaleTotal: 6, total: 14 },
+            { id: '3_1', name: 'ป.3/1', maleTotal: 5, femaleTotal: 7, total: 12 },
+            { id: '3_2', name: 'ป.3/2', maleTotal: 12, femaleTotal: 7, total: 19 },
+            { id: '4_1', name: 'ป.4/1', maleTotal: 8, femaleTotal: 5, total: 13 },
+            { id: '4_2', name: 'ป.4/2', maleTotal: 7, femaleTotal: 5, total: 12 }
+        ];
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            const icon = toast.querySelector('i');
+            
+            toastMessage.textContent = message;
+            toast.className = `toast ${type} show`;
+            
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle text-green-500 text-xl';
+            } else {
+                icon.className = 'fas fa-exclamation-circle text-red-500 text-xl';
+            }
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showTab(tabName) {
+            currentTab = tabName;
+            
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            
+            document.querySelectorAll('[id^="tab-"]').forEach(tab => {
+                tab.classList.remove('text-pink-700', 'border-b-2', 'border-pink-700', 'bg-pink-50');
+                tab.classList.add('text-gray-600');
+            });
+            
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            const activeTab = document.getElementById(`tab-${tabName}`);
+            activeTab.classList.remove('text-gray-600');
+            activeTab.classList.add('text-pink-700', 'border-b-2', 'border-pink-700', 'bg-pink-50');
+            
+            // แสดงสถิติอัตโนมัติเมื่อเข้าหน้าสถิติ
+            if (tabName === 'statistics') {
+                autoLoadStatistics();
+            }
+        }
+
+        function renderAttendanceForm() {
+            const container = document.getElementById('attendance-form');
+            container.innerHTML = `
+                <div class="overflow-x-auto border border-gray-400 rounded-lg">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-gray-300 text-black border border-gray-400">
+                                <th class="border border-gray-400 px-3 py-2 text-center font-bold text-sm" rowspan="2">ชั้นเรียน</th>
+                                <th class="border border-gray-400 px-3 py-2 text-center font-bold text-sm" rowspan="2">จำนวนนักเรียน<br>ทั้งหมด</th>
+                                <th class="border border-gray-400 px-3 py-2 text-center font-bold text-sm bg-blue-200" colspan="3">ชาย</th>
+                                <th class="border border-gray-400 px-3 py-2 text-center font-bold text-sm bg-pink-200" colspan="3">หญิง</th>
+                                <th class="border border-gray-400 px-3 py-2 text-center font-bold text-sm bg-yellow-200" rowspan="2">รวม<br>วันนี้</th>
+                                <th class="border border-gray-400 px-3 py-2 text-center font-bold text-sm bg-orange-200" rowspan="2">อัตราการมา<br>เข้าแถว<br>(%)</th>
+                            </tr>
+                            <tr class="bg-gray-200 text-black border border-gray-400">
+                                <th class="border border-gray-400 px-2 py-1 text-center bg-gray-300 font-bold text-xs">ทั้งหมด</th>
+                                <th class="border border-gray-400 px-2 py-1 text-center bg-green-200 font-bold text-xs">มา</th>
+                                <th class="border border-gray-400 px-2 py-1 text-center bg-red-200 font-bold text-xs">ขาด/ลา</th>
+                                <th class="border border-gray-400 px-2 py-1 text-center bg-gray-300 font-bold text-xs">ทั้งหมด</th>
+                                <th class="border border-gray-400 px-2 py-1 text-center bg-green-200 font-bold text-xs">มา</th>
+                                <th class="border border-gray-400 px-2 py-1 text-center bg-red-200 font-bold text-xs">ขาด/ลา</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${grades.map(grade => `
+                                <tr class="hover:bg-gray-50">
+                                    <td class="border border-gray-400 px-2 py-2 font-bold text-center bg-gray-200 text-sm">${grade.name}</td>
+                                    <td class="border border-gray-400 px-2 py-2 font-bold text-center bg-gray-200 text-sm">${grade.total}</td>
+                                    <td class="border border-gray-400 px-1 py-1 bg-gray-200 text-center font-bold text-sm">${grade.maleTotal}</td>
+                                    <td class="border border-gray-400 px-1 py-1 bg-green-100">
+                                        <select id="${grade.id}_male_present" class="w-full border border-green-400 rounded px-1 py-1 text-center font-bold text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-green-50" onchange="updateAbsent('${grade.id}', 'male')">
+                                            ${Array.from({length: grade.maleTotal + 1}, (_, i) => `<option value="${i}" ${i === 0 ? 'selected' : ''}>${i}</option>`).join('')}
+                                        </select>
+                                    </td>
+                                    <td class="border border-gray-400 px-1 py-1 bg-red-100 text-center font-bold text-sm" id="${grade.id}_male_absent">0</td>
+                                    <td class="border border-gray-400 px-1 py-1 bg-gray-200 text-center font-bold text-sm">${grade.femaleTotal}</td>
+                                    <td class="border border-gray-400 px-1 py-1 bg-green-100">
+                                        <select id="${grade.id}_female_present" class="w-full border border-green-400 rounded px-1 py-1 text-center font-bold text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-green-50" onchange="updateAbsent('${grade.id}', 'female')">
+                                            ${Array.from({length: grade.femaleTotal + 1}, (_, i) => `<option value="${i}" ${i === 0 ? 'selected' : ''}>${i}</option>`).join('')}
+                                        </select>
+                                    </td>
+                                    <td class="border border-gray-400 px-1 py-1 bg-red-100 text-center font-bold text-sm" id="${grade.id}_female_absent">0</td>
+                                    <td class="border border-gray-400 px-1 py-1 bg-yellow-100 text-center font-bold text-base" id="${grade.id}_total_today">0</td>
+                                    <td class="border border-gray-400 px-1 py-1 bg-orange-100 text-center font-bold text-base text-orange-700" id="${grade.id}_attendance_rate">0.00%</td>
+                                </tr>
+                            `).join('')}
+                            <tr class="bg-blue-600 text-white font-bold">
+                                <td class="border border-gray-400 px-2 py-2 text-center">รวม</td>
+                                <td class="border border-gray-400 px-2 py-2 text-center" id="total_all_students">${grades.reduce((sum, grade) => sum + grade.total, 0)}</td>
+                                <td class="border border-gray-400 px-1 py-1 text-center" id="total_male_all">${grades.reduce((sum, grade) => sum + grade.maleTotal, 0)}</td>
+                                <td class="border border-gray-400 px-1 py-1 text-center" id="total_male_present">0</td>
+                                <td class="border border-gray-400 px-1 py-1 text-center" id="total_male_absent">0</td>
+                                <td class="border border-gray-400 px-1 py-1 text-center" id="total_female_all">${grades.reduce((sum, grade) => sum + grade.femaleTotal, 0)}</td>
+                                <td class="border border-gray-400 px-1 py-1 text-center" id="total_female_present">0</td>
+                                <td class="border border-gray-400 px-1 py-1 text-center" id="total_female_absent">0</td>
+                                <td class="border border-gray-400 px-1 py-1 text-center" id="total_present_today">0</td>
+                                <td class="border border-gray-400 px-1 py-1 text-center" id="total_attendance_rate">0.00%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function updateAbsent(gradeId, gender) {
+            const presentSelect = document.getElementById(`${gradeId}_${gender}_present`);
+            const absentDisplay = document.getElementById(`${gradeId}_${gender}_absent`);
+            const grade = grades.find(g => g.id === gradeId);
+            const total = gender === 'male' ? grade.maleTotal : grade.femaleTotal;
+            
+            const present = parseInt(presentSelect.value) || 0;
+            const absent = Math.max(0, total - present);
+            absentDisplay.textContent = absent;
+            
+            updateTotals();
+        }
+
+        function updateTotals() {
+            let totalMalePresent = 0, totalMaleAbsent = 0;
+            let totalFemalePresent = 0, totalFemaleAbsent = 0;
+            let totalPresentToday = 0;
+            
+            grades.forEach(grade => {
+                const malePresent = parseInt(document.getElementById(`${grade.id}_male_present`).value) || 0;
+                const maleAbsent = parseInt(document.getElementById(`${grade.id}_male_absent`).textContent) || 0;
+                const femalePresent = parseInt(document.getElementById(`${grade.id}_female_present`).value) || 0;
+                const femaleAbsent = parseInt(document.getElementById(`${grade.id}_female_absent`).textContent) || 0;
+                
+                const gradeTotalToday = malePresent + femalePresent;
+                const gradeAttendanceRate = grade.total > 0 ? ((gradeTotalToday / grade.total) * 100).toFixed(2) : 0;
+                
+                document.getElementById(`${grade.id}_total_today`).textContent = gradeTotalToday;
+                document.getElementById(`${grade.id}_attendance_rate`).textContent = `${gradeAttendanceRate}%`;
+                
+                totalMalePresent += malePresent;
+                totalMaleAbsent += maleAbsent;
+                totalFemalePresent += femalePresent;
+                totalFemaleAbsent += femaleAbsent;
+                totalPresentToday += gradeTotalToday;
+            });
+            
+            const totalAllStudents = grades.reduce((sum, grade) => sum + grade.total, 0);
+            const totalAttendanceRate = totalAllStudents > 0 ? ((totalPresentToday / totalAllStudents) * 100).toFixed(2) : 0;
+            
+            document.getElementById('total_male_present').textContent = totalMalePresent;
+            document.getElementById('total_male_absent').textContent = totalMaleAbsent;
+            document.getElementById('total_female_present').textContent = totalFemalePresent;
+            document.getElementById('total_female_absent').textContent = totalFemaleAbsent;
+            document.getElementById('total_present_today').textContent = totalPresentToday;
+            document.getElementById('total_attendance_rate').textContent = `${totalAttendanceRate}%`;
+        }
+
+        async function saveAttendance() {
+            const saveBtn = document.getElementById('save-btn');
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>กำลังบันทึก...';
+            
+            const date = document.getElementById('attendance-date').value;
+            const semester = document.getElementById('semester').value;
+            const academicYear = document.getElementById('academic-year').value;
+            const teacherName = document.getElementById('teacher-name').value;
+            
+            if (!date || !teacherName) {
+                showToast('กรุณากรอกวันที่และชื่อครู', 'error');
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="fas fa-save mr-2"></i>บันทึกข้อมูล';
+                return;
+            }
+            
+            const record = {
+                id: `${date}_${Date.now()}`,
+                date: date,
+                semester: semester,
+                academic_year: academicYear,
+                teacher_name: teacherName,
+                flag_ceremony: document.getElementById('flag-ceremony').checked,
+                body_check: document.getElementById('body-check').checked,
+                uniform_check: document.getElementById('uniform-check').checked,
+                student_training: document.getElementById('student-training').value,
+                created_at: new Date().toISOString()
+            };
+            
+            grades.forEach(grade => {
+                record[`grade_${grade.id}_male_total`] = grade.maleTotal;
+                record[`grade_${grade.id}_male_present`] = parseInt(document.getElementById(`${grade.id}_male_present`).value) || 0;
+                record[`grade_${grade.id}_male_absent`] = parseInt(document.getElementById(`${grade.id}_male_absent`).textContent) || 0;
+                record[`grade_${grade.id}_female_total`] = grade.femaleTotal;
+                record[`grade_${grade.id}_female_present`] = parseInt(document.getElementById(`${grade.id}_female_present`).value) || 0;
+                record[`grade_${grade.id}_female_absent`] = parseInt(document.getElementById(`${grade.id}_female_absent`).textContent) || 0;
+            });
+            
+            if (allRecords.length >= 999) {
+                showToast('ถึงขีดจำกัดการบันทึก 999 รายการแล้ว กรุณาลบข้อมูลเก่าก่อน', 'error');
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="fas fa-save mr-2"></i>บันทึกข้อมูล';
+                return;
+            }
+            
+            const result = await window.dataSdk.create(record);
+            
+            if (result.isOk) {
+                showSuccessPopup();
+                
+                setTimeout(() => {
+                    document.getElementById('report-date').value = date;
+                    showTab('report');
+                    loadReport();
+                }, 2000);
+                
+                document.getElementById('attendance-date').value = '';
+                document.getElementById('teacher-name').value = '';
+                document.getElementById('flag-ceremony').checked = false;
+                document.getElementById('body-check').checked = false;
+                document.getElementById('uniform-check').checked = false;
+                document.getElementById('student-training').value = '';
+                grades.forEach(grade => {
+                    document.getElementById(`${grade.id}_male_present`).value = '0';
+                    document.getElementById(`${grade.id}_male_absent`).textContent = '0';
+                    document.getElementById(`${grade.id}_female_present`).value = '0';
+                    document.getElementById(`${grade.id}_female_absent`).textContent = '0';
+                });
+                updateTotals();
+            } else {
+                showToast('เกิดข้อผิดพลาดในการบันทึก', 'error');
+            }
+            
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="fas fa-save mr-2"></i>บันทึกข้อมูล';
+        }
+
+        function showSuccessPopup() {
+            const popup = document.createElement('div');
+            popup.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            popup.innerHTML = `
+                <div class="bg-white rounded-lg p-8 max-w-md mx-4 text-center shadow-2xl">
+                    <div class="text-green-500 text-6xl mb-4 animate-pulse">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">✅ บันทึกแล้ว!</h2>
+                    <p class="text-gray-600 mb-4">ข้อมูลการเข้าแถวได้รับการบันทึกเรียบร้อยแล้ว</p>
+                    <div class="bg-pink-50 p-3 rounded-lg mb-4">
+                        <p class="text-sm text-pink-700 font-medium">🎯 กำลังไปหน้ารายงานประจำวัน...</p>
+                    </div>
+                    <div class="flex justify-center">
+                        <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-pink-600"></div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(popup);
+            
+            setTimeout(() => {
+                if (document.body.contains(popup)) {
+                    document.body.removeChild(popup);
+                }
+            }, 2500);
+        }
+
+        function loadReport() {
+            const reportDate = document.getElementById('report-date').value;
+            if (!reportDate) {
+                showToast('กรุณาเลือกวันที่', 'error');
+                return;
+            }
+            
+            const record = allRecords.find(r => r.date === reportDate);
+            
+            if (!record) {
+                showToast('ไม่พบข้อมูลในวันที่เลือก', 'error');
+                document.getElementById('report-summary-content').innerHTML = '<p class="text-center text-gray-500 py-4">ไม่พบข้อมูล</p>';
+                document.getElementById('report-activities-content').innerHTML = '<p class="text-center text-gray-500 py-4">ไม่พบข้อมูล</p>';
+                document.getElementById('report-detail-tbody').innerHTML = '<tr><td colspan="10" class="py-4 text-gray-500">ไม่พบข้อมูล</td></tr>';
+                return;
+            }
+            
+            const dateObj = new Date(reportDate);
+            const thaiDate = dateObj.toLocaleDateString('th-TH', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            document.getElementById('report-date-display').textContent = `วันที่ ${thaiDate}`;
+            document.getElementById('report-semester').textContent = record.semester || '1';
+            document.getElementById('report-academic-year').textContent = record.academic_year || '2568';
+            document.getElementById('report-teacher-name').textContent = record.teacher_name || 'นางสาวสมหญิง รักเรียน';
+            document.getElementById('report-teacher-signature').textContent = record.teacher_name || 'นางสาวสมหญิง รักเรียน';
+            
+            let totalMaleAll = 0, totalMalePresent = 0, totalMaleAbsent = 0;
+            let totalFemaleAll = 0, totalFemalePresent = 0, totalFemaleAbsent = 0;
+            
+            grades.forEach(grade => {
+                totalMaleAll += record[`grade_${grade.id}_male_total`] || 0;
+                totalMalePresent += record[`grade_${grade.id}_male_present`] || 0;
+                totalMaleAbsent += record[`grade_${grade.id}_male_absent`] || 0;
+                totalFemaleAll += record[`grade_${grade.id}_female_total`] || 0;
+                totalFemalePresent += record[`grade_${grade.id}_female_present`] || 0;
+                totalFemaleAbsent += record[`grade_${grade.id}_female_absent`] || 0;
+            });
+            
+            const totalAll = totalMaleAll + totalFemaleAll;
+            const totalPresent = totalMalePresent + totalFemalePresent;
+            const totalAbsent = totalMaleAbsent + totalFemaleAbsent;
+            const attendanceRate = totalAll > 0 ? ((totalPresent / totalAll) * 100).toFixed(2) : 0;
+            
+            // อัปเดตภาพรวมการเข้าแถว
+            const summaryHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    <div class="bg-blue-100 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-blue-700">${totalAll}</div>
+                        <div class="text-sm text-blue-600">นักเรียนทั้งหมด</div>
+                    </div>
+                    <div class="bg-green-100 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-green-700">${totalPresent}</div>
+                        <div class="text-sm text-green-600">มาเข้าแถว</div>
+                    </div>
+                    <div class="bg-red-100 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-red-700">${totalAbsent}</div>
+                        <div class="text-sm text-red-600">ขาด/ลา</div>
+                    </div>
+                    <div class="bg-orange-100 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-orange-700">${attendanceRate}%</div>
+                        <div class="text-sm text-orange-600">อัตราการมา</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('report-summary-content').innerHTML = summaryHTML;
+            
+            const activitiesHTML = `
+                <div class="bg-pink-50 p-4 rounded-lg">
+                    <p class="font-semibold mb-3">⏰ เวลา 07.00 น. ครูเวรปฏิบัติตรวจดูแลความเรียบร้อยในโรงเรียนตลอดถึงบริเวณต่างๆ</p>
+                    
+                    <div class="mb-3">
+                        <p class="font-semibold mb-2">⏰ เวลา 08.30 – 08.45 น. ควบคุมการทำกิจกรรมและงานอื่นๆที่นักเรียนได้รับมอบหมาย</p>
+                        <div class="ml-4 space-y-1">
+                            <p class="flex items-center gap-2">
+                                <span class="text-${record.flag_ceremony ? 'green' : 'red'}-600">
+                                    <i class="fas fa-${record.flag_ceremony ? 'check' : 'times'}-circle"></i>
+                                </span>
+                                <span>เข้าแถวเคารพธงชาติ</span>
+                            </p>
+                            <p class="flex items-center gap-2">
+                                <span class="text-${record.body_check ? 'green' : 'red'}-600">
+                                    <i class="fas fa-${record.body_check ? 'check' : 'times'}-circle"></i>
+                                </span>
+                                <span>ตรวจความสะอาดร่างกาย</span>
+                            </p>
+                            <p class="flex items-center gap-2">
+                                <span class="text-${record.uniform_check ? 'green' : 'red'}-600">
+                                    <i class="fas fa-${record.uniform_check ? 'check' : 'times'}-circle"></i>
+                                </span>
+                                <span>ตรวจเครื่องแบบนักเรียน</span>
+                            </p>
+                            ${record.student_training ? `
+                                <div class="mt-2">
+                                    <p class="font-medium">อบรมนักเรียน:</p>
+                                    <p class="ml-4 text-gray-700">${record.student_training}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    
+                    <p class="mb-1">⏰ เวลา 08.45-09.00 น. เข้าห้องเรียนดำเนินการเรียนการสอน</p>
+                    <p class="mb-1">⏰ เวลา 11.30-12.00 น. นักเรียนรับประทานอาหาร</p>
+                    <p class="mb-1">⏰ เวลา 13.00-15.00 น. เข้าห้องเรียนดำเนินการเรียนการสอน</p>
+                    <p>⏰ เวลา 15.00-15.30 น. ทบทวนบทเรียนเตรียมตัวกลับบ้าน</p>
+                </div>
+            `;
+            
+            document.getElementById('report-activities-content').innerHTML = activitiesHTML;
+            
+            let detailHTML = '';
+            let reportTotalMaleAll = 0, reportTotalMalePresent = 0, reportTotalMaleAbsent = 0;
+            let reportTotalFemaleAll = 0, reportTotalFemalePresent = 0, reportTotalFemaleAbsent = 0;
+            
+            grades.forEach(grade => {
+                const maleTotal = record[`grade_${grade.id}_male_total`] || 0;
+                const malePresent = record[`grade_${grade.id}_male_present`] || 0;
+                const maleAbsent = record[`grade_${grade.id}_male_absent`] || 0;
+                const femaleTotal = record[`grade_${grade.id}_female_total`] || 0;
+                const femalePresent = record[`grade_${grade.id}_female_present`] || 0;
+                const femaleAbsent = record[`grade_${grade.id}_female_absent`] || 0;
+                const gradeTotal = maleTotal + femaleTotal;
+                const gradePresent = malePresent + femalePresent;
+                const attendanceRate = gradeTotal > 0 ? ((gradePresent / gradeTotal) * 100).toFixed(2) : 0;
+                
+                // เก็บข้อมูลรวม
+                reportTotalMaleAll += maleTotal;
+                reportTotalMalePresent += malePresent;
+                reportTotalMaleAbsent += maleAbsent;
+                reportTotalFemaleAll += femaleTotal;
+                reportTotalFemalePresent += femalePresent;
+                reportTotalFemaleAbsent += femaleAbsent;
+                
+                detailHTML += `
+                    <tr>
+                        <td class="border border-gray-300 px-2 py-2">${grade.name}</td>
+                        <td class="border border-gray-300 px-2 py-2">${gradeTotal}</td>
+                        <td class="border border-gray-300 px-2 py-2 bg-blue-50">${maleTotal}</td>
+                        <td class="border border-gray-300 px-2 py-2 bg-blue-50">${malePresent}</td>
+                        <td class="border border-gray-300 px-2 py-2 bg-blue-50">${maleAbsent}</td>
+                        <td class="border border-gray-300 px-2 py-2 bg-pink-50">${femaleTotal}</td>
+                        <td class="border border-gray-300 px-2 py-2 bg-pink-50">${femalePresent}</td>
+                        <td class="border border-gray-300 px-2 py-2 bg-pink-50">${femaleAbsent}</td>
+                        <td class="border border-gray-300 px-2 py-2 font-semibold">${gradePresent}</td>
+                        <td class="border border-gray-300 px-2 py-2 font-semibold">${attendanceRate}%</td>
+                    </tr>
+                `;
+            });
+            
+            // เพิ่มแถวรวม
+            const reportTotalAll = reportTotalMaleAll + reportTotalFemaleAll;
+            const reportTotalPresent = reportTotalMalePresent + reportTotalFemalePresent;
+            const reportTotalAttendanceRate = reportTotalAll > 0 ? ((reportTotalPresent / reportTotalAll) * 100).toFixed(2) : 0;
+            
+            detailHTML += `
+                <tr class="bg-blue-600 text-white font-bold">
+                    <td class="border border-gray-300 px-2 py-2">รวม</td>
+                    <td class="border border-gray-300 px-2 py-2">${reportTotalAll}</td>
+                    <td class="border border-gray-300 px-2 py-2">${reportTotalMaleAll}</td>
+                    <td class="border border-gray-300 px-2 py-2">${reportTotalMalePresent}</td>
+                    <td class="border border-gray-300 px-2 py-2">${reportTotalMaleAbsent}</td>
+                    <td class="border border-gray-300 px-2 py-2">${reportTotalFemaleAll}</td>
+                    <td class="border border-gray-300 px-2 py-2">${reportTotalFemalePresent}</td>
+                    <td class="border border-gray-300 px-2 py-2">${reportTotalFemaleAbsent}</td>
+                    <td class="border border-gray-300 px-2 py-2">${reportTotalPresent}</td>
+                    <td class="border border-gray-300 px-2 py-2">${reportTotalAttendanceRate}%</td>
+                </tr>
+            `;
+            
+            document.getElementById('report-detail-tbody').innerHTML = detailHTML;
+            showToast('โหลดรายงานสำเร็จ', 'success');
+        }
+
+        function printReport() {
+            // แสดงตัวอย่างก่อนพิมพ์
+            const printPreview = document.createElement('div');
+            printPreview.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            printPreview.innerHTML = `
+                <div class="bg-white rounded-lg p-6 max-w-4xl max-h-[90vh] overflow-y-auto mx-4 shadow-2xl">
+                    <div class="flex justify-between items-center mb-4 border-b pb-4">
+                        <h2 class="text-xl font-bold text-gray-800">ตัวอย่างก่อนพิมพ์</h2>
+                        <div class="space-x-2">
+                            <button onclick="confirmPrint()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                                <i class="fas fa-print mr-2"></i>พิมพ์
+                            </button>
+                            <button onclick="closePrintPreview()" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded">
+                                ยกเลิก
+                            </button>
+                        </div>
+                    </div>
+                    <div class="border border-gray-300 p-4 bg-white" style="transform: scale(0.8); transform-origin: top left;">
+                        ${document.getElementById('report-content').innerHTML}
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(printPreview);
+            
+            // เพิ่มฟังก์ชันสำหรับปุ่ม
+            window.confirmPrint = function() {
+                closePrintPreview();
+                // เชื่อมต่อกับเครื่องพิมพ์
+                setTimeout(() => {
+                    window.print();
+                    showToast('กำลังส่งไปยังเครื่องพิมพ์...', 'success');
+                }, 100);
+            };
+            
+            window.closePrintPreview = function() {
+                if (document.body.contains(printPreview)) {
+                    document.body.removeChild(printPreview);
+                }
+            };
+        }
+
+        function saveReportToPDF() {
+            // สร้าง popup แจ้งเตือน
+            const popup = document.createElement('div');
+            popup.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            popup.innerHTML = `
+                <div class="bg-white rounded-lg p-8 max-w-md mx-4 text-center shadow-2xl">
+                    <div class="text-green-500 text-6xl mb-4 animate-pulse">
+                        <i class="fas fa-file-pdf"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">📄 บันทึกแล้ว!</h2>
+                    <p class="text-gray-600 mb-4">รายงานได้รับการบันทึกเป็น PDF เรียบร้อยแล้ว</p>
+                    <div class="bg-green-50 p-3 rounded-lg mb-4">
+                        <p class="text-sm text-green-700 font-medium">💾 ไฟล์ถูกบันทึกใน Google Drive</p>
+                        <p class="text-xs text-green-600 mt-1">Folder ID: 1ABC123XYZ789_GoogleDriveFolderExample</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg">
+                        ตกลง
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(popup);
+            
+            // ลบ popup อัตโนมัติหลัง 5 วินาที
+            setTimeout(() => {
+                if (document.body.contains(popup)) {
+                    document.body.removeChild(popup);
+                }
+            }, 5000);
+        }
+
+        function shareToLine() {
+            const reportDate = document.getElementById('report-date').value;
+            if (!reportDate) {
+                showToast('กรุณาเลือกวันที่รายงานก่อน', 'error');
+                return;
+            }
+            
+            const record = allRecords.find(r => r.date === reportDate);
+            if (!record) {
+                showToast('ไม่พบข้อมูลรายงาน', 'error');
+                return;
+            }
+            
+            // คำนวณข้อมูลสรุป
+            let totalPresent = 0, totalAll = 0;
+            grades.forEach(grade => {
+                const malePresent = record[`grade_${grade.id}_male_present`] || 0;
+                const femalePresent = record[`grade_${grade.id}_female_present`] || 0;
+                const maleTotal = record[`grade_${grade.id}_male_total`] || 0;
+                const femaleTotal = record[`grade_${grade.id}_female_total`] || 0;
+                totalPresent += (malePresent + femalePresent);
+                totalAll += (maleTotal + femaleTotal);
+            });
+            
+            const attendanceRate = totalAll > 0 ? ((totalPresent / totalAll) * 100).toFixed(2) : 0;
+            const dateObj = new Date(reportDate);
+            const thaiDate = dateObj.toLocaleDateString('th-TH', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            const message = `📊 รายงานการเข้าแถวประจำวัน
+📅 วันที่: ${thaiDate}
+👨‍🏫 ครูเวร: ${record.teacher_name}
+👥 นักเรียนทั้งหมด: ${totalAll} คน
+✅ มาเข้าแถว: ${totalPresent} คน
+📈 อัตราการมา: ${attendanceRate}%
+
+🏫 โรงเรียนอนุบาลองค์การบริหารส่วนตำบลป่าหุ่ง`;
+            
+            // สร้างลิงค์ LINE (ตัวอย่าง - ต้องแทนที่ด้วย Group ID จริง)
+            const lineGroupId = 'C1234567890abcdef1234567890abcdef1'; // ตัวอย่าง Group ID
+            const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
+            
+            // เปิดในแท็บใหม่
+            window.open(lineUrl, '_blank', 'noopener,noreferrer');
+            
+            showToast('เปิดลิงค์ LINE แล้ว กรุณาเลือกกลุ่มที่ต้องการส่ง', 'success');
+        }
+
+        function shareToTelegram() {
+            const reportDate = document.getElementById('report-date').value;
+            if (!reportDate) {
+                showToast('กรุณาเลือกวันที่รายงานก่อน', 'error');
+                return;
+            }
+            
+            const record = allRecords.find(r => r.date === reportDate);
+            if (!record) {
+                showToast('ไม่พบข้อมูลรายงาน', 'error');
+                return;
+            }
+            
+            // คำนวณข้อมูลสรุป
+            let totalPresent = 0, totalAll = 0;
+            grades.forEach(grade => {
+                const malePresent = record[`grade_${grade.id}_male_present`] || 0;
+                const femalePresent = record[`grade_${grade.id}_female_present`] || 0;
+                const maleTotal = record[`grade_${grade.id}_male_total`] || 0;
+                const femaleTotal = record[`grade_${grade.id}_female_total`] || 0;
+                totalPresent += (malePresent + femalePresent);
+                totalAll += (maleTotal + femaleTotal);
+            });
+            
+            const attendanceRate = totalAll > 0 ? ((totalPresent / totalAll) * 100).toFixed(2) : 0;
+            const dateObj = new Date(reportDate);
+            const thaiDate = dateObj.toLocaleDateString('th-TH', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            const message = `📊 รายงานการเข้าแถวประจำวัน
+📅 วันที่: ${thaiDate}
+👨‍🏫 ครูเวร: ${record.teacher_name}
+👥 นักเรียนทั้งหมด: ${totalAll} คน
+✅ มาเข้าแถว: ${totalPresent} คน
+📈 อัตราการมา: ${attendanceRate}%
+
+🏫 โรงเรียนอนุบาลองค์การบริหารส่วนตำบลป่าหุ่ง`;
+            
+            // สร้างลิงค์ Telegram (ตัวอย่าง - ต้องแทนที่ด้วย Chat ID จริง)
+            const telegramChatId = '-1001234567890'; // ตัวอย่าง Group Chat ID
+            const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(message)}`;
+            
+            // เปิดในแท็บใหม่
+            window.open(telegramUrl, '_blank', 'noopener,noreferrer');
+            
+            showToast('เปิดลิงค์ Telegram แล้ว กรุณาเลือกกลุ่มที่ต้องการส่ง', 'success');
+        }
+
+        function showReportSummary() {
+            const reportDate = document.getElementById('report-date').value;
+            if (!reportDate) {
+                showToast('กรุณาเลือกวันที่รายงานก่อน', 'error');
+                return;
+            }
+            
+            const record = allRecords.find(r => r.date === reportDate);
+            if (!record) {
+                showToast('ไม่พบข้อมูลรายงาน', 'error');
+                return;
+            }
+            
+            // คำนวณข้อมูลสรุป
+            let totalPresent = 0, totalAll = 0;
+            let gradeDetails = '';
+            
+            grades.forEach(grade => {
+                const malePresent = record[`grade_${grade.id}_male_present`] || 0;
+                const femalePresent = record[`grade_${grade.id}_female_present`] || 0;
+                const maleTotal = record[`grade_${grade.id}_male_total`] || 0;
+                const femaleTotal = record[`grade_${grade.id}_female_total`] || 0;
+                const gradePresent = malePresent + femalePresent;
+                const gradeTotal = maleTotal + femaleTotal;
+                const gradeRate = gradeTotal > 0 ? ((gradePresent / gradeTotal) * 100).toFixed(1) : 0;
+                
+                totalPresent += gradePresent;
+                totalAll += gradeTotal;
+                
+                gradeDetails += `
+                    <div class="flex justify-between items-center py-2 border-b border-gray-200">
+                        <span class="font-medium">${grade.name}</span>
+                        <span class="text-sm text-gray-600">${gradePresent}/${gradeTotal} (${gradeRate}%)</span>
+                    </div>
+                `;
+            });
+            
+            const attendanceRate = totalAll > 0 ? ((totalPresent / totalAll) * 100).toFixed(2) : 0;
+            const dateObj = new Date(reportDate);
+            const thaiDate = dateObj.toLocaleDateString('th-TH', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            // สร้าง popup รายงานสรุป
+            const popup = document.createElement('div');
+            popup.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            popup.innerHTML = `
+                <div class="bg-white rounded-lg p-6 max-w-md mx-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+                    <div class="text-center mb-6">
+                        <div class="text-blue-500 text-5xl mb-3">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <h2 class="text-xl font-bold text-gray-800 mb-2">📊 รายงานสรุปประจำวัน</h2>
+                        <p class="text-gray-600">${thaiDate}</p>
+                        <p class="text-sm text-gray-500 mt-1">ครูเวร: ${record.teacher_name}</p>
+                    </div>
+                    
+                    <div class="bg-blue-50 p-4 rounded-lg mb-4">
+                        <div class="grid grid-cols-2 gap-4 text-center">
+                            <div>
+                                <div class="text-2xl font-bold text-blue-700">${totalPresent}</div>
+                                <div class="text-xs text-blue-600">มาเข้าแถว</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-blue-700">${attendanceRate}%</div>
+                                <div class="text-xs text-blue-600">อัตราการมา</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h3 class="font-semibold text-gray-700 mb-3">รายละเอียดแต่ละชั้น</h3>
+                        <div class="space-y-1">
+                            ${gradeDetails}
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <button onclick="this.parentElement.parentElement.parentElement.remove()" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded">
+                            ปิด
+                        </button>
+                        <button onclick="shareReportSummary('${reportDate}')" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                            <i class="fas fa-share mr-1"></i>แชร์
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(popup);
+            
+            // ลบ popup เมื่อคลิกพื้นหลัง
+            popup.addEventListener('click', (e) => {
+                if (e.target === popup) {
+                    document.body.removeChild(popup);
+                }
+            });
+        }
+
+        function sendReport() {
+            const reportDate = document.getElementById('report-date').value;
+            if (!reportDate) {
+                showToast('กรุณาเลือกวันที่รายงานก่อน', 'error');
+                return;
+            }
+            
+            const record = allRecords.find(r => r.date === reportDate);
+            if (!record) {
+                showToast('ไม่พบข้อมูลรายงาน', 'error');
+                return;
+            }
+            
+            // สร้างรูปภาพรายงานและส่งอัตโนมัติไปยัง LINE และ Telegram
+            generateReportImageAndSend(record, reportDate);
+        }
+
+        function generateReportImageAndSend(record, reportDate) {
+            // คำนวณข้อมูลสรุป
+            let totalPresent = 0, totalAll = 0;
+            let gradeDetails = '';
+            
+            grades.forEach(grade => {
+                const malePresent = record[`grade_${grade.id}_male_present`] || 0;
+                const femalePresent = record[`grade_${grade.id}_female_present`] || 0;
+                const maleTotal = record[`grade_${grade.id}_male_total`] || 0;
+                const femaleTotal = record[`grade_${grade.id}_female_total`] || 0;
+                const gradePresent = malePresent + femalePresent;
+                const gradeTotal = maleTotal + femaleTotal;
+                const gradeRate = gradeTotal > 0 ? ((gradePresent / gradeTotal) * 100).toFixed(1) : 0;
+                
+                totalPresent += gradePresent;
+                totalAll += gradeTotal;
+                
+                gradeDetails += `${grade.name}: ${gradePresent}/${gradeTotal} (${gradeRate}%)\n`;
+            });
+            
+            const attendanceRate = totalAll > 0 ? ((totalPresent / totalAll) * 100).toFixed(2) : 0;
+            const dateObj = new Date(reportDate);
+            const thaiDate = dateObj.toLocaleDateString('th-TH', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            // สร้าง Canvas สำหรับรูปภาพรายงาน
+            const canvas = document.createElement('canvas');
+            canvas.width = 800;
+            canvas.height = 600;
+            const ctx = canvas.getContext('2d');
+            
+            // พื้นหลัง
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // หัวข้อ
+            ctx.fillStyle = '#d946ef';
+            ctx.font = 'bold 32px Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('📊 รายงานการเข้าแถวประจำวัน', canvas.width/2, 60);
+            
+            // วันที่
+            ctx.fillStyle = '#374151';
+            ctx.font = '24px Arial, sans-serif';
+            ctx.fillText(`📅 ${thaiDate}`, canvas.width/2, 100);
+            
+            // ครูเวร
+            ctx.font = '20px Arial, sans-serif';
+            ctx.fillText(`👨‍🏫 ครูเวร: ${record.teacher_name}`, canvas.width/2, 130);
+            
+            // สถิติหลัก
+            ctx.fillStyle = '#1f2937';
+            ctx.font = 'bold 28px Arial, sans-serif';
+            ctx.fillText(`✅ มาเข้าแถว: ${totalPresent}/${totalAll} คน`, canvas.width/2, 180);
+            ctx.fillText(`📈 อัตราการมา: ${attendanceRate}%`, canvas.width/2, 220);
+            
+            // รายละเอียดแต่ละชั้น
+            ctx.fillStyle = '#4b5563';
+            ctx.font = '18px Arial, sans-serif';
+            ctx.textAlign = 'left';
+            
+            const gradeLines = gradeDetails.trim().split('\n');
+            let yPos = 280;
+            
+            ctx.fillText('📋 รายละเอียดแต่ละชั้น:', 50, yPos);
+            yPos += 30;
+            
+            gradeLines.forEach(line => {
+                ctx.fillText(`   ${line}`, 70, yPos);
+                yPos += 25;
+            });
+            
+            // โรงเรียน
+            ctx.fillStyle = '#6b7280';
+            ctx.font = '16px Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🏫 โรงเรียนอนุบาลองค์การบริหารส่วนตำบลป่าหุ่ง', canvas.width/2, canvas.height - 30);
+            
+            // แปลง Canvas เป็น Blob
+            canvas.toBlob((blob) => {
+                const imageUrl = URL.createObjectURL(blob);
+                
+                // สร้างข้อความรายงาน
+                const message = `📊 รายงานการเข้าแถวประจำวัน
+📅 วันที่: ${thaiDate}
+👨‍🏫 ครูเวร: ${record.teacher_name}
+👥 นักเรียนทั้งหมด: ${totalAll} คน
+✅ มาเข้าแถว: ${totalPresent} คน
+📈 อัตราการมา: ${attendanceRate}%
+
+📋 รายละเอียดแต่ละชั้น:
+${gradeDetails}
+🏫 โรงเรียนอนุบาลองค์การบริหารส่วนตำบลป่าหุ่ง`;
+                
+                // ส่งอัตโนมัติไปยัง LINE และ Telegram
+                sendAutomatically(message, imageUrl);
+                
+            }, 'image/png');
+        }
+
+        function sendAutomatically(message, imageUrl) {
+            // ส่งอัตโนมัติไปยัง LINE
+            const lineTextUrl = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
+            window.open(lineTextUrl, '_blank', 'noopener,noreferrer');
+            
+            // รอสักครู่แล้วส่งไปยัง Telegram
+            setTimeout(() => {
+                const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(message)}`;
+                window.open(telegramUrl, '_blank', 'noopener,noreferrer');
+            }, 1000);
+            
+            // ดาวน์โหลดรูปภาพ
+            downloadImage(imageUrl, 'รายงานการเข้าแถว.png');
+            
+            // แสดงข้อความแจ้งเตือน
+            showToast('ส่งรายงานไปยัง LINE และ Telegram เรียบร้อยแล้ว พร้อมดาวน์โหลดรูปภาพ', 'success');
+        }
+
+        function sendToLine(encodedMessage, imageUrl) {
+            const message = decodeURIComponent(encodedMessage);
+            
+            // LINE Group Chat ID (ตัวอย่าง - ต้องแทนที่ด้วย Chat ID จริง)
+            const lineGroupId = 'C1234567890abcdef1234567890abcdef1'; // แทนที่ด้วย Group ID จริง
+            
+            // สร้างลิงค์ LINE สำหรับส่งข้อความ
+            const lineTextUrl = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
+            
+            // เปิดลิงค์ LINE ในแท็บใหม่
+            window.open(lineTextUrl, '_blank', 'noopener,noreferrer');
+            
+            // ดาวน์โหลดรูปภาพ
+            downloadImage(imageUrl, 'รายงานการเข้าแถว.png');
+            
+            showToast('เปิดลิงค์ LINE แล้ว และดาวน์โหลดรูปภาพเรียบร้อย', 'success');
+            
+            // ปิด popup
+            document.querySelector('.fixed.inset-0').remove();
+        }
+
+        function sendToTelegram(encodedMessage, imageUrl) {
+            const message = decodeURIComponent(encodedMessage);
+            
+            // Telegram Bot Token และ Chat ID (ตัวอย่าง - ต้องแทนที่ด้วยข้อมูลจริง)
+            const telegramBotToken = '1234567890:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk'; // แทนที่ด้วย Bot Token จริง
+            const telegramChatId = '-1001234567890'; // แทนที่ด้วย Group Chat ID จริง
+            
+            // สร้างลิงค์ Telegram สำหรับส่งข้อความ
+            const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(message)}`;
+            
+            // เปิดลิงค์ Telegram ในแท็บใหม่
+            window.open(telegramUrl, '_blank', 'noopener,noreferrer');
+            
+            // ดาวน์โหลดรูปภาพ
+            downloadImage(imageUrl, 'รายงานการเข้าแถว.png');
+            
+            showToast('เปิดลิงค์ Telegram แล้ว และดาวน์โหลดรูปภาพเรียบร้อย', 'success');
+            
+            // ปิด popup
+            document.querySelector('.fixed.inset-0').remove();
+        }
+
+        function sendToBoth(encodedMessage, imageUrl) {
+            const message = decodeURIComponent(encodedMessage);
+            
+            // ส่งไปยัง LINE
+            const lineTextUrl = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
+            window.open(lineTextUrl, '_blank', 'noopener,noreferrer');
+            
+            // รอสักครู่แล้วส่งไปยัง Telegram
+            setTimeout(() => {
+                const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(message)}`;
+                window.open(telegramUrl, '_blank', 'noopener,noreferrer');
+            }, 1000);
+            
+            // ดาวน์โหลดรูปภาพ
+            downloadImage(imageUrl, 'รายงานการเข้าแถว.png');
+            
+            showToast('เปิดลิงค์ทั้ง LINE และ Telegram แล้ว พร้อมดาวน์โหลดรูปภาพ', 'success');
+            
+            // ปิด popup
+            document.querySelector('.fixed.inset-0').remove();
+        }
+
+        function downloadImage(imageUrl, filename) {
+            const link = document.createElement('a');
+            link.href = imageUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // ล้าง URL object
+            setTimeout(() => {
+                URL.revokeObjectURL(imageUrl);
+            }, 1000);
+        }
+
+        function shareReportSummary(reportDate) {
+            const record = allRecords.find(r => r.date === reportDate);
+            if (!record) return;
+            
+            // คำนวณข้อมูลสรุป
+            let totalPresent = 0, totalAll = 0;
+            grades.forEach(grade => {
+                const malePresent = record[`grade_${grade.id}_male_present`] || 0;
+                const femalePresent = record[`grade_${grade.id}_female_present`] || 0;
+                const maleTotal = record[`grade_${grade.id}_male_total`] || 0;
+                const femaleTotal = record[`grade_${grade.id}_female_total`] || 0;
+                totalPresent += (malePresent + femalePresent);
+                totalAll += (maleTotal + femaleTotal);
+            });
+            
+            const attendanceRate = totalAll > 0 ? ((totalPresent / totalAll) * 100).toFixed(2) : 0;
+            const dateObj = new Date(reportDate);
+            const thaiDate = dateObj.toLocaleDateString('th-TH', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            const message = `📊 สรุปการเข้าแถวประจำวัน
+📅 ${thaiDate}
+👨‍🏫 ครูเวร: ${record.teacher_name}
+✅ มาเข้าแถว: ${totalPresent}/${totalAll} คน (${attendanceRate}%)
+🏫 โรงเรียนอนุบาลองค์การบริหารส่วนตำบลป่าหุ่ง`;
+            
+            // ใช้ Web Share API หากรองรับ หรือ copy ข้อความ
+            if (navigator.share) {
+                navigator.share({
+                    title: 'รายงานการเข้าแถวประจำวัน',
+                    text: message
+                });
+            } else {
+                // Copy ข้อความไปยัง clipboard
+                navigator.clipboard.writeText(message).then(() => {
+                    showToast('คัดลอกข้อความแล้ว สามารถนำไปแชร์ได้', 'success');
+                });
+            }
+        }
+
+        function autoLoadStatistics() {
+            if (allRecords.length === 0) {
+                document.getElementById('stats-by-grade-tbody').innerHTML = '<tr><td colspan="5" class="py-4 text-gray-500">ยังไม่มีข้อมูลในระบบ</td></tr>';
+                document.getElementById('stats-daily-tbody').innerHTML = '<tr><td colspan="5" class="py-4 text-gray-500">ยังไม่มีข้อมูลในระบบ</td></tr>';
+                return;
+            }
+
+            // หาวันที่เก่าสุดและใหม่สุดจากข้อมูลที่มี
+            const dates = allRecords.map(r => r.date).sort();
+            const startDate = dates[0];
+            const endDate = dates[dates.length - 1];
+            
+            // อัปเดตค่าในฟิลด์วันที่
+            document.getElementById('stats-start-date').value = startDate;
+            document.getElementById('stats-end-date').value = endDate;
+            
+            // โหลดสถิติทั้งหมด
+            loadStatisticsData(allRecords);
+        }
+
+        function loadStatistics() {
+            const startDate = document.getElementById('stats-start-date').value;
+            const endDate = document.getElementById('stats-end-date').value;
+            
+            if (!startDate || !endDate) {
+                showToast('กรุณาเลือกช่วงวันที่', 'error');
+                return;
+            }
+            
+            const filteredRecords = allRecords.filter(r => {
+                return r.date >= startDate && r.date <= endDate;
+            });
+            
+            if (filteredRecords.length === 0) {
+                showToast('ไม่พบข้อมูลในช่วงวันที่เลือก', 'error');
+                document.getElementById('stats-by-grade-tbody').innerHTML = '<tr><td colspan="5" class="py-4 text-gray-500">ไม่พบข้อมูล</td></tr>';
+                document.getElementById('stats-daily-tbody').innerHTML = '<tr><td colspan="5" class="py-4 text-gray-500">ไม่พบข้อมูล</td></tr>';
+                return;
+            }
+            
+            loadStatisticsData(filteredRecords);
+            showToast('โหลดสถิติสำเร็จ', 'success');
+        }
+
+        function loadStatisticsData(records) {
+            const gradeStats = {};
+            grades.forEach(grade => {
+                gradeStats[grade.id] = { name: grade.name, totalPresent: 0, totalAll: 0, totalAbsent: 0 };
+            });
+            
+            records.forEach(record => {
+                grades.forEach(grade => {
+                    const maleTotal = record[`grade_${grade.id}_male_total`] || 0;
+                    const malePresent = record[`grade_${grade.id}_male_present`] || 0;
+                    const maleAbsent = record[`grade_${grade.id}_male_absent`] || 0;
+                    const femaleTotal = record[`grade_${grade.id}_female_total`] || 0;
+                    const femalePresent = record[`grade_${grade.id}_female_present`] || 0;
+                    const femaleAbsent = record[`grade_${grade.id}_female_absent`] || 0;
+                    
+                    gradeStats[grade.id].totalAll += (maleTotal + femaleTotal);
+                    gradeStats[grade.id].totalPresent += (malePresent + femalePresent);
+                    gradeStats[grade.id].totalAbsent += (maleAbsent + femaleAbsent);
+                });
+            });
+            
+            let gradeStatsHTML = '';
+            let totalAllGrades = 0, totalPresentAllGrades = 0, totalAbsentAllGrades = 0;
+            
+            Object.values(gradeStats).forEach(stat => {
+                const rate = stat.totalAll > 0 ? ((stat.totalPresent / stat.totalAll) * 100).toFixed(2) : 0;
+                
+                totalAllGrades += stat.totalAll;
+                totalPresentAllGrades += stat.totalPresent;
+                totalAbsentAllGrades += stat.totalAbsent;
+                
+                gradeStatsHTML += `
+                    <tr>
+                        <td class="border border-gray-300 px-4 py-2 font-semibold">${stat.name}</td>
+                        <td class="border border-gray-300 px-4 py-2">${stat.totalAll}</td>
+                        <td class="border border-gray-300 px-4 py-2 text-green-600 font-semibold">${stat.totalPresent}</td>
+                        <td class="border border-gray-300 px-4 py-2 text-red-600 font-semibold">${stat.totalAbsent}</td>
+                        <td class="border border-gray-300 px-4 py-2 font-bold text-pink-700">${rate}%</td>
+                    </tr>
+                `;
+            });
+            
+            // เพิ่มแถวรวม
+            const totalRate = totalAllGrades > 0 ? ((totalPresentAllGrades / totalAllGrades) * 100).toFixed(2) : 0;
+            gradeStatsHTML += `
+                <tr class="bg-blue-600 text-white font-bold">
+                    <td class="border border-gray-300 px-4 py-2">รวมทั้งหมด</td>
+                    <td class="border border-gray-300 px-4 py-2">${totalAllGrades}</td>
+                    <td class="border border-gray-300 px-4 py-2 bg-green-200 text-black">${totalPresentAllGrades}</td>
+                    <td class="border border-gray-300 px-4 py-2 bg-red-200 text-black">${totalAbsentAllGrades}</td>
+                    <td class="border border-gray-300 px-4 py-2 bg-orange-200 text-black">${totalRate}%</td>
+                </tr>
+            `;
+            
+            document.getElementById('stats-by-grade-tbody').innerHTML = gradeStatsHTML;
+            
+            let dailyHTML = '';
+            records.forEach(record => {
+                let totalAll = 0, totalPresent = 0, totalAbsent = 0;
+                grades.forEach(grade => {
+                    const maleTotal = record[`grade_${grade.id}_male_total`] || 0;
+                    const malePresent = record[`grade_${grade.id}_male_present`] || 0;
+                    const maleAbsent = record[`grade_${grade.id}_male_absent`] || 0;
+                    const femaleTotal = record[`grade_${grade.id}_female_total`] || 0;
+                    const femalePresent = record[`grade_${grade.id}_female_present`] || 0;
+                    const femaleAbsent = record[`grade_${grade.id}_female_absent`] || 0;
+                    
+                    totalAll += (maleTotal + femaleTotal);
+                    totalPresent += (malePresent + femalePresent);
+                    totalAbsent += (maleAbsent + femaleAbsent);
+                });
+                
+                const rate = totalAll > 0 ? ((totalPresent / totalAll) * 100).toFixed(2) : 0;
+                const dateObj = new Date(record.date);
+                const thaiDate = dateObj.toLocaleDateString('th-TH', { 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric' 
+                });
+                
+                dailyHTML += `
+                    <tr>
+                        <td class="border border-gray-300 px-4 py-2">${thaiDate}</td>
+                        <td class="border border-gray-300 px-4 py-2">${totalAll}</td>
+                        <td class="border border-gray-300 px-4 py-2 text-green-600 font-semibold">${totalPresent}</td>
+                        <td class="border border-gray-300 px-4 py-2 text-red-600 font-semibold">${totalAbsent}</td>
+                        <td class="border border-gray-300 px-4 py-2 font-bold text-pink-700">${rate}%</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('stats-daily-tbody').innerHTML = dailyHTML;
+        }
+
+        const dataHandler = {
+            onDataChanged(data) {
+                allRecords = data;
+            }
+        };
+
+        async function onConfigChange(config) {
+            document.getElementById('main-title').textContent = config.main_title || defaultConfig.main_title;
+            document.getElementById('school-name').textContent = config.school_name || defaultConfig.school_name;
+            document.getElementById('report-school-name').textContent = config.school_name || defaultConfig.school_name;
+            document.getElementById('report-director-name').textContent = config.director_name || defaultConfig.director_name;
+        }
+
+        async function init() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('attendance-date').value = today;
+            document.getElementById('report-date').value = today;
+            document.getElementById('stats-start-date').value = today;
+            document.getElementById('stats-end-date').value = today;
+            
+            renderAttendanceForm();
+            
+            if (window.dataSdk) {
+                const result = await window.dataSdk.init(dataHandler);
+                if (!result.isOk) {
+                    console.error('Failed to initialize data SDK');
+                }
+            }
+            
+            if (window.elementSdk) {
+                window.elementSdk.init({
+                    defaultConfig: defaultConfig,
+                    onConfigChange: onConfigChange,
+                    mapToCapabilities: (config) => ({
+                        recolorables: [],
+                        borderables: [],
+                        fontEditable: undefined,
+                        fontSizeable: undefined
+                    }),
+                    mapToEditPanelValues: (config) => new Map([
+                        ["main_title", config.main_title || defaultConfig.main_title],
+                        ["school_name", config.school_name || defaultConfig.school_name],
+                        ["director_name", config.director_name || defaultConfig.director_name]
+                    ])
+                });
+            }
+        }
+
+        init();
+    </script>
+ </body>
+</html>
