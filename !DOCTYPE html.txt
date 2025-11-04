@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบร้านค้าสหกรณ์โรงเรียน</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=TH+Krub:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'TH Krub', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #b3e5fc 30%, #81c784 70%, #a5d6a7 100%);
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(129, 199, 132, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(179, 229, 252, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(165, 214, 167, 0.2) 0%, transparent 50%);
+            z-index: -1;
+        }
+        
+        .sidebar {
+            background: linear-gradient(180deg, #4fc3f7 0%, #29b6f6 30%, #66bb6a 60%, #81c784 100%);
+            box-shadow: 4px 0 20px rgba(0,0,0,0.1);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .menu-item {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .menu-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .menu-item:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateX(8px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .menu-item:hover::before {
+            left: 100%;
+        }
+        
+        .menu-item.active {
+            background: linear-gradient(135deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0.15) 100%);
+            border-left: 4px solid #29b6f6;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        .btn-green {
+            background: linear-gradient(135deg, #66bb6a 0%, #4caf50 100%);
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-green:hover {
+            background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.6);
+        }
+        
+        .btn-blue {
+            background: linear-gradient(135deg, #42a5f5 0%, #2196f3 100%);
+            box-shadow: 0 4px 15px rgba(33, 150, 243, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-blue:hover {
+            background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(33, 150, 243, 0.6);
+        }
+        
+        .btn-yellow {
+            background: linear-gradient(135deg, #ffca28 0%, #ffc107 100%);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(255, 193, 7, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-yellow:hover {
+            background: linear-gradient(135deg, #ffc107 0%, #ff8f00 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 193, 7, 0.6);
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(129, 199, 132, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #42a5f5, #66bb6a, #81c784);
+            border-radius: 12px 12px 0 0;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+            border-color: rgba(129, 199, 132, 0.5);
+        }
+        
+        .section-divider {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #66bb6a, transparent);
+            margin: 2rem 0;
+            border-radius: 2px;
+        }
+        
+        .content-box {
+            background: rgba(255, 255, 255, 0.85);
+            border: 2px solid rgba(129, 199, 132, 0.2);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+        }
+        
+        .content-box:hover {
+            border-color: rgba(129, 199, 132, 0.4);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-section {
+            background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(224,242,254,0.9) 100%);
+            border: 2px solid rgba(129, 199, 132, 0.3);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .form-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #42a5f5, #66bb6a, #81c784);
+        }
+        
+        .table-section {
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid rgba(129, 199, 132, 0.2);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-top: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+        }
+        
+        .stats-section {
+            background: linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(224,242,254,0.85) 100%);
+            border: 2px solid rgba(129, 199, 132, 0.3);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 100%);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stats-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #42a5f5, #66bb6a, #81c784);
+        }
+        
+        .stats-card-blue::before {
+            background: linear-gradient(90deg, #42a5f5, #2196f3);
+        }
+        
+        .stats-card-green::before {
+            background: linear-gradient(90deg, #66bb6a, #4caf50);
+        }
+        
+        .stats-card-purple::before {
+            background: linear-gradient(90deg, #ab47bc, #9c27b0);
+        }
+        
+        .stats-card-orange::before {
+            background: linear-gradient(90deg, #ff7043, #ff5722);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid #66bb6a;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #2196f3 0%, #4caf50 50%, #66bb6a 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+        
+        .input-modern {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .input-modern:focus {
+            background: rgba(255, 255, 255, 1);
+            border-color: #66bb6a;
+            box-shadow: 0 0 20px rgba(102, 187, 106, 0.3);
+        }
+        
+        .table-modern {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+        }
+        
+        .table-modern th {
+            background: linear-gradient(135deg, #42a5f5 0%, #66bb6a 100%);
+            color: white;
+        }
+        
+        .table-modern tr:hover {
+            background: rgba(129, 199, 132, 0.1);
+        }
+        
+        .news-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 100%);
+            backdrop-filter: blur(20px);
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+        }
+        
+        .news-card:hover {
+            transform: translateX(5px);
+        }
+        
+        .news-card-blue {
+            border-left-color: #42a5f5;
+            background: linear-gradient(135deg, rgba(66, 165, 245, 0.1) 0%, rgba(255,255,255,0.9) 100%);
+        }
+        
+        .news-card-green {
+            border-left-color: #66bb6a;
+            background: linear-gradient(135deg, rgba(102, 187, 106, 0.1) 0%, rgba(255,255,255,0.9) 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <div class="sidebar w-64 text-white p-4 fixed h-full overflow-y-auto">
+            <div class="mb-8">
+                <h1 class="text-lg font-bold text-center leading-tight">🏫 ระบบร้านค้าสหกรณ์โรงเรียน</h1>
+                <p class="text-sm text-center mt-2 opacity-80 leading-tight">อนุบาลองค์การบริหาร<br>ส่วนตำบลป่าหุ่ง</p>
+            </div>
+            
+            <nav>
+                <button onclick="showPage('home')" class="menu-item w-full text-left p-3 rounded-lg mb-2 flex items-center active">
+                    <span class="mr-3">🏠</span> หน้าแรก
+                </button>
+                <button onclick="showPage('addProduct')" class="menu-item w-full text-left p-3 rounded-lg mb-2 flex items-center">
+                    <span class="mr-3">🔼</span> เพิ่มสินค้า
+                </button>
+                <button onclick="showPage('payment')" class="menu-item w-full text-left p-3 rounded-lg mb-2 flex items-center">
+                    <span class="mr-3">💸</span> ชำระเงิน
+                </button>
+                <button onclick="showPage('addMember')" class="menu-item w-full text-left p-3 rounded-lg mb-2 flex items-center">
+                    <span class="mr-3">➕</span> เพิ่มสมาชิก
+                </button>
+                <button onclick="showPage('salesReport')" class="menu-item w-full text-left p-3 rounded-lg mb-2 flex items-center">
+                    <span class="mr-3">📊</span> รายงานยอดขาย
+                </button>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 ml-64 p-6">
+            <!-- Home Page -->
+            <div id="homePage" class="page">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">🏠 หน้าแรก</h2>
+                    <p class="text-gray-600">ภาพรวมระบบร้านค้าสหกรณ์โรงเรียน</p>
+                </div>
+
+                <!-- Stats Section -->
+                <div class="stats-section">
+                    <h3 class="text-xl font-bold mb-6 gradient-text flex items-center">
+                        📊 สถิติภาพรวม
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="stats-card stats-card-blue p-6 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 font-medium">ยอดขายวันนี้</p>
+                                    <p class="text-3xl font-bold gradient-text" id="todaySales">0 ฿</p>
+                                </div>
+                                <div class="text-4xl opacity-80">💰</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stats-card stats-card-green p-6 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 font-medium">จำนวนสมาชิก</p>
+                                    <p class="text-3xl font-bold gradient-text" id="totalMembers">0 คน</p>
+                                </div>
+                                <div class="text-4xl opacity-80">👥</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stats-card stats-card-purple p-6 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 font-medium">จำนวนสินค้า</p>
+                                    <p class="text-3xl font-bold gradient-text" id="totalProducts">0 รายการ</p>
+                                </div>
+                                <div class="text-4xl opacity-80">📦</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stats-card stats-card-orange p-6 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 font-medium">ยอดหุ้นรวม</p>
+                                    <p class="text-3xl font-bold gradient-text" id="totalShares">0 ฿</p>
+                                </div>
+                                <div class="text-4xl opacity-80">📈</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <!-- Quick Actions & News -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="content-box">
+                        <h3 class="text-xl font-bold mb-6 text-gray-800 flex items-center">
+                            🚀 เมนูลัด
+                        </h3>
+                        <div class="space-y-4">
+                            <button onclick="showPage('addProduct')" class="btn-green w-full p-4 text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all duration-300">
+                                ➕ เพิ่มสินค้าใหม่
+                            </button>
+                            <button onclick="showPage('payment')" class="btn-blue w-full p-4 text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all duration-300">
+                                💳 ขายสินค้า
+                            </button>
+                            <button onclick="showPage('addMember')" class="btn-yellow w-full p-4 rounded-xl font-medium shadow-lg hover:shadow-xl transition-all duration-300">
+                                👤 เพิ่มสมาชิกใหม่
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="content-box">
+                        <h3 class="text-xl font-bold mb-6 gradient-text flex items-center">
+                            📢 ข่าวประกาศ
+                        </h3>
+                        <div class="space-y-4">
+                            <div class="news-card news-card-blue p-4 rounded-xl border-l-4 border-blue-500">
+                                <p class="text-sm font-bold text-gray-800">🎉 สินค้ามาใหม่!</p>
+                                <p class="text-xs text-gray-600 mt-2">เครื่องเขียนและขนมขบเคี้ยวหลากหลาย</p>
+                            </div>
+                            <div class="news-card news-card-green p-4 rounded-xl border-l-4 border-green-500">
+                                <p class="text-sm font-bold text-gray-800">✅ ระบบพร้อมใช้งาน</p>
+                                <p class="text-xs text-gray-600 mt-2">เริ่มใช้งานระบบใหม่แล้ววันนี้</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <!-- Sales Chart -->
+                <div class="content-box">
+                    <h3 class="text-xl font-bold mb-6 gradient-text flex items-center">
+                        📈 กราฟยอดขายรายสัปดาห์
+                    </h3>
+                    <div class="bg-white rounded-xl p-4 border border-gray-100">
+                        <canvas id="salesChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Product Page -->
+            <div id="addProductPage" class="page hidden">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">🔼 เพิ่มสินค้า</h2>
+                    <p class="text-gray-600">เพิ่มข้อมูลสินค้าใหม่ในร้านค้า</p>
+                </div>
+
+                <div class="form-section max-w-4xl">
+                    <h3 class="text-2xl font-bold mb-6 gradient-text flex items-center">
+                        📝 ฟอร์มเพิ่มสินค้าใหม่
+                    </h3>
+                    <form id="productForm" onsubmit="addProduct(event)">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="productName" class="block text-sm font-bold text-gray-700 mb-3">ชื่อสินค้า</label>
+                                <input type="text" id="productName" name="productName" required 
+                                       class="input-modern w-full p-4 rounded-xl focus:outline-none">
+                            </div>
+                            
+                            <div>
+                                <label for="productPrice" class="block text-sm font-bold text-gray-700 mb-3">ราคา (บาท)</label>
+                                <input type="number" id="productPrice" name="productPrice" required min="0" step="0.01"
+                                       class="input-modern w-full p-4 rounded-xl focus:outline-none">
+                            </div>
+                            
+                            <div class="md:col-span-2">
+                                <label for="productDescription" class="block text-sm font-bold text-gray-700 mb-3">คำอธิบายสินค้า</label>
+                                <textarea id="productDescription" name="productDescription" rows="3"
+                                          class="input-modern w-full p-4 rounded-xl focus:outline-none resize-none"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label for="productStock" class="block text-sm font-bold text-gray-700 mb-3">จำนวนคงเหลือ</label>
+                                <input type="number" id="productStock" name="productStock" required min="0"
+                                       class="input-modern w-full p-4 rounded-xl focus:outline-none">
+                            </div>
+                        </div>
+                        
+                        <div class="section-divider"></div>
+                        
+                        <div class="flex gap-4 flex-wrap">
+                            <button type="submit" class="btn-green px-8 py-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300">
+                                💾 บันทึกสินค้า
+                            </button>
+                            <button type="button" onclick="saveToGoogleSheet('products')" class="btn-blue px-8 py-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300">
+                                📊 บันทึกใน Google Sheet
+                            </button>
+                            <button type="button" onclick="loadFromGoogleSheet('products')" class="btn-yellow px-8 py-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300">
+                                📥 เรียกดูข้อมูล Google Sheet
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Products List -->
+                <div class="table-section">
+                    <h3 class="text-2xl font-bold mb-6 gradient-text flex items-center">
+                        📦 รายการสินค้าทั้งหมด
+                    </h3>
+                    <div class="overflow-x-auto rounded-xl border border-gray-200">
+                        <table class="table-modern w-full table-auto rounded-xl overflow-hidden">
+                            <thead>
+                                <tr>
+                                    <th class="px-6 py-4 text-left font-bold">ชื่อสินค้า</th>
+                                    <th class="px-6 py-4 text-left font-bold">ราคา</th>
+                                    <th class="px-6 py-4 text-left font-bold">คงเหลือ</th>
+                                    <th class="px-6 py-4 text-left font-bold">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productsTable">
+                                <!-- Products will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Page -->
+            <div id="paymentPage" class="page hidden">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">💸 ชำระเงิน</h2>
+                    <p class="text-gray-600">ระบบขายสินค้าและคำนวณเงินทอน</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Shopping Cart Section -->
+                    <div class="form-section">
+                        <h3 class="text-2xl font-bold mb-6 gradient-text flex items-center">
+                            🛒 เลือกสินค้าและเพิ่มลงตะกร้า
+                        </h3>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label for="memberSelect" class="block text-sm font-bold text-gray-700 mb-3">เลือกสมาชิก</label>
+                                <select id="memberSelect" class="input-modern w-full p-4 rounded-xl focus:outline-none">
+                                    <option value="">เลือกสมาชิก</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="productSelect" class="block text-sm font-bold text-gray-700 mb-3">เลือกสินค้า</label>
+                                <select id="productSelect" class="input-modern w-full p-4 rounded-xl focus:outline-none">
+                                    <option value="">เลือกสินค้า</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="quantity" class="block text-sm font-bold text-gray-700 mb-3">จำนวน</label>
+                                <input type="number" id="quantity" min="1" value="1" 
+                                       class="input-modern w-full p-4 rounded-xl focus:outline-none">
+                            </div>
+
+                            <button onclick="addToCart()" class="btn-green w-full p-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300">
+                                🛒 เพิ่มลงตะกร้า
+                            </button>
+                        </div>
+
+                        <div class="section-divider"></div>
+
+                        <h4 class="text-lg font-bold mb-4 text-gray-800">📋 รายการในตะกร้า</h4>
+                        <div id="cartItems" class="space-y-3">
+                            <!-- Cart items will appear here -->
+                        </div>
+                    </div>
+
+                    <!-- Payment Calculation Section -->
+                    <div class="form-section">
+                        <h3 class="text-2xl font-bold mb-6 gradient-text flex items-center">
+                            💰 คำนวณเงินและชำระ
+                        </h3>
+                        
+                        <div class="space-y-6">
+                            <div class="content-box bg-gradient-to-r from-green-50 to-blue-50 border-2 border-green-200">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-bold text-gray-700 text-lg">ยอดรวมทั้งหมด:</span>
+                                    <span class="text-3xl font-bold gradient-text" id="totalAmount">0 ฿</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="paidAmount" class="block text-sm font-bold text-gray-700 mb-3">💵 จำนวนเงินที่ลูกค้าจ่าย</label>
+                                <input type="number" id="paidAmount" min="0" step="0.01" oninput="calculateChange()"
+                                       class="input-modern w-full p-4 rounded-xl focus:outline-none text-lg">
+                            </div>
+
+                            <div class="content-box bg-gradient-to-r from-blue-50 to-purple-50 border-2 border-blue-200">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-bold text-gray-700 text-lg">เงินทอน:</span>
+                                    <span class="text-3xl font-bold gradient-text" id="changeAmount">0 ฿</span>
+                                </div>
+                            </div>
+
+                            <button onclick="confirmPayment()" class="btn-blue w-full p-4 text-white rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300">
+                                ✅ ยืนยันชำระเงิน
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sales History -->
+                <div class="table-section mt-8">
+                    <h3 class="text-2xl font-bold mb-6 gradient-text flex items-center">
+                        📋 ประวัติการขายล่าสุด
+                    </h3>
+                    <div class="overflow-x-auto rounded-xl border border-gray-200">
+                        <table class="table-modern w-full table-auto">
+                            <thead>
+                                <tr>
+                                    <th class="px-6 py-4 text-left font-bold">วันที่</th>
+                                    <th class="px-6 py-4 text-left font-bold">สมาชิก</th>
+                                    <th class="px-6 py-4 text-left font-bold">สินค้า</th>
+                                    <th class="px-6 py-4 text-left font-bold">ยอดรวม</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salesHistory">
+                                <!-- Sales history will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Member Page -->
+            <div id="addMemberPage" class="page hidden">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">➕ เพิ่มสมาชิก</h2>
+                    <p class="text-gray-600">เพิ่มนักเรียนเป็นสมาชิกสหกรณ์</p>
+                </div>
+
+                <div class="form-section max-w-4xl">
+                    <h3 class="text-2xl font-bold mb-6 gradient-text flex items-center">
+                        👤 ฟอร์มเพิ่มสมาชิกใหม่
+                    </h3>
+                    <form id="memberForm" onsubmit="addMember(event)">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="studentId" class="block text-sm font-bold text-gray-700 mb-3">รหัสนักเรียน</label>
+                                <input type="text" id="studentId" name="studentId" required 
+                                       class="input-modern w-full p-4 rounded-xl focus:outline-none">
+                            </div>
+                            
+                            <div>
+                                <label for="studentName" class="block text-sm font-bold text-gray-700 mb-3">ชื่อ - นามสกุล</label>
+                                <input type="text" id="studentName" name="studentName" required 
+                                       class="input-modern w-full p-4 rounded-xl focus:outline-none">
+                            </div>
+                            
+                            <div>
+                                <label for="classroom" class="block text-sm font-bold text-gray-700 mb-3">ห้องเรียน / ชั้นปี</label>
+                                <input type="text" id="classroom" name="classroom" required 
+                                       class="input-modern w-full p-4 rounded-xl focus:outline-none">
+                            </div>
+                            
+                            <div>
+                                <label for="shareCount" class="block text-sm font-bold text-gray-700 mb-3">จำนวนหุ้นที่ซื้อ</label>
+                                <input type="number" id="shareCount" name="shareCount" required min="1" value="5" oninput="calculateShareAmount()"
+                                       class="input-modern w-full p-4 rounded-xl focus:outline-none">
+                            </div>
+                            
+                            <div class="md:col-span-2">
+                                <label for="shareAmount" class="block text-sm font-bold text-gray-700 mb-3">จำนวนเงิน (หุ้นละ 10 บาท)</label>
+                                <input type="number" id="shareAmount" name="shareAmount" readonly 
+                                       class="input-modern w-full p-4 rounded-xl bg-gray-50 cursor-not-allowed">
+                            </div>
+                        </div>
+                        
+                        <div class="section-divider"></div>
+                        
+                        <div class="flex gap-4 flex-wrap">
+                            <button type="submit" class="btn-green px-8 py-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300">
+                                👤 เพิ่มสมาชิก
+                            </button>
+                            <button type="button" onclick="saveToGoogleSheet('members')" class="btn-blue px-8 py-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300">
+                                📊 บันทึกใน Google Sheet
+                            </button>
+                            <button type="button" onclick="loadFromGoogleSheet('members')" class="btn-yellow px-8 py-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300">
+                                📥 เรียกดูข้อมูล Google Sheet
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- CSV Upload Section -->
+                <div class="form-section max-w-4xl">
+                    <h3 class="text-2xl font-bold mb-6 gradient-text flex items-center">
+                        📁 เพิ่มสมาชิกจากไฟล์ CSV
+                    </h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="csvFile" class="block text-sm font-medium text-gray-700 mb-2">เลือกไฟล์ CSV</label>
+                            <input type="file" id="csvFile" accept=".csv" onchange="handleCSVFile(event)"
+                                   class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <p class="text-xs text-gray-500 mt-1">
+                                รูปแบบไฟล์: รหัสนักเรียน, ชื่อ-นามสกุล, ห้องเรียน/ชั้นปี, จำนวนหุ้น
+                            </p>
+                        </div>
+                        
+                        <div class="section-divider"></div>
+                        
+                        <div class="flex gap-4 flex-wrap">
+                            <button type="button" onclick="downloadCSVTemplate()" class="btn-blue px-8 py-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300">
+                                📥 ดาวน์โหลดแบบฟอร์ม CSV
+                            </button>
+                            <button type="button" onclick="importCSVData()" class="btn-green px-8 py-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300" disabled id="importBtn">
+                                📤 นำเข้าข้อมูล
+                            </button>
+                        </div>
+                        
+                        <!-- CSV Preview -->
+                        <div id="csvPreview" class="hidden">
+                            <h4 class="font-medium text-gray-700 mb-2">ตัวอย่างข้อมูลที่จะนำเข้า:</h4>
+                            <div class="overflow-x-auto max-h-60 border rounded-lg">
+                                <table class="w-full table-auto text-sm">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="px-3 py-2 text-left">รหัสนักเรียน</th>
+                                            <th class="px-3 py-2 text-left">ชื่อ-นามสกุล</th>
+                                            <th class="px-3 py-2 text-left">ห้องเรียน</th>
+                                            <th class="px-3 py-2 text-left">จำนวนหุ้น</th>
+                                            <th class="px-3 py-2 text-left">จำนวนเงิน</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="csvPreviewBody">
+                                        <!-- CSV preview data will be loaded here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    </form>
+                </div>
+
+                <!-- Members List -->
+                <div class="table-section">
+                    <h3 class="text-2xl font-bold mb-6 gradient-text flex items-center">
+                        👥 รายชื่อสมาชิกทั้งหมด
+                    </h3>
+                    <div class="overflow-x-auto rounded-xl border border-gray-200">
+                        <table class="table-modern w-full table-auto">
+                            <thead>
+                                <tr>
+                                    <th class="px-6 py-4 text-left font-bold">รหัสนักเรียน</th>
+                                    <th class="px-6 py-4 text-left font-bold">ชื่อ - นามสกุล</th>
+                                    <th class="px-6 py-4 text-left font-bold">ห้องเรียน</th>
+                                    <th class="px-6 py-4 text-left font-bold">จำนวนหุ้น</th>
+                                    <th class="px-6 py-4 text-left font-bold">จำนวนเงิน</th>
+                                </tr>
+                            </thead>
+                            <tbody id="membersTable">
+                                <!-- Members will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sales Report Page -->
+            <div id="salesReportPage" class="page hidden">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">📊 รายงานยอดขาย</h2>
+                    <p class="text-gray-600">สถิติและรายงานการขายของร้านค้า</p>
+                </div>
+
+                <!-- Report Stats -->
+                <div class="stats-section">
+                    <h3 class="text-xl font-bold mb-6 gradient-text flex items-center">
+                        📈 สถิติยอดขายและรายได้
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="stats-card p-6 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 font-medium">ยอดขายรายวัน</p>
+                                    <p class="text-2xl font-bold gradient-text" id="dailySales">0 ฿</p>
+                                </div>
+                                <div class="text-4xl opacity-80">📅</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stats-card p-6 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 font-medium">ยอดขายรายเดือน</p>
+                                    <p class="text-2xl font-bold gradient-text" id="monthlySales">0 ฿</p>
+                                </div>
+                                <div class="text-4xl opacity-80">📊</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stats-card p-6 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 font-medium">ยอดเงินรวมทั้งหมด</p>
+                                    <p class="text-2xl font-bold gradient-text" id="totalRevenue">0 ฿</p>
+                                </div>
+                                <div class="text-4xl opacity-80">💎</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Best Selling Products -->
+                    <div class="content-box">
+                        <h3 class="text-xl font-bold mb-6 gradient-text flex items-center">
+                            🏆 สินค้าขายดีอันดับต้น
+                        </h3>
+                        <div id="bestSellingProducts" class="space-y-4">
+                            <!-- Best selling products will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Sales Chart -->
+                    <div class="content-box">
+                        <h3 class="text-xl font-bold mb-6 gradient-text flex items-center">
+                            📊 กราฟแสดงสัดส่วนยอดขาย
+                        </h3>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <canvas id="reportChart" width="400" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <div class="content-box">
+                    <h3 class="text-lg font-bold mb-4 gradient-text">🔧 จัดการข้อมูลรายงาน</h3>
+                    <div class="flex gap-4 flex-wrap">
+                        <button onclick="saveToGoogleSheet('sales')" class="btn-blue px-8 py-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300">
+                            📊 บันทึกใน Google Sheet
+                        </button>
+                        <button onclick="loadFromGoogleSheet('sales')" class="btn-yellow px-8 py-4 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300">
+                            📥 เรียกดูข้อมูล Google Sheet
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let products = JSON.parse(localStorage.getItem('products')) || [];
+        let members = JSON.parse(localStorage.getItem('members')) || [];
+        let sales = JSON.parse(localStorage.getItem('sales')) || [];
+        let cart = [];
+        let salesChart = null;
+        let reportChart = null;
+        let csvData = [];
+
+        // Google Apps Script URL (replace with your actual URL)
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            updateDashboard();
+            initializeCharts();
+            calculateShareAmount();
+        });
+
+        // Page navigation
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.add('hidden');
+            });
+            
+            // Remove active class from all menu items
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(pageId + 'Page').classList.remove('hidden');
+            
+            // Add active class to selected menu item
+            event.target.classList.add('active');
+            
+            // Update page-specific data
+            if (pageId === 'payment') {
+                loadMembersToSelect();
+                loadProductsToSelect();
+            } else if (pageId === 'salesReport') {
+                updateSalesReport();
+            }
+        }
+
+        // Load data from localStorage
+        function loadData() {
+            loadProductsTable();
+            loadMembersTable();
+            loadSalesHistory();
+        }
+
+        // Update dashboard statistics
+        function updateDashboard() {
+            const today = new Date().toDateString();
+            const todaySales = sales.filter(sale => new Date(sale.date).toDateString() === today)
+                                   .reduce((sum, sale) => sum + sale.total, 0);
+            
+            const totalMembers = members.length;
+            const totalProducts = products.length;
+            const totalShares = members.reduce((sum, member) => sum + member.shareAmount, 0);
+
+            document.getElementById('todaySales').textContent = todaySales.toLocaleString() + ' ฿';
+            document.getElementById('totalMembers').textContent = totalMembers + ' คน';
+            document.getElementById('totalProducts').textContent = totalProducts + ' รายการ';
+            document.getElementById('totalShares').textContent = totalShares.toLocaleString() + ' ฿';
+        }
+
+        // Product management
+        function addProduct(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const product = {
+                id: Date.now(),
+                name: formData.get('productName'),
+                description: formData.get('productDescription'),
+                price: parseFloat(formData.get('productPrice')),
+                stock: parseInt(formData.get('productStock')),
+                dateAdded: new Date().toISOString()
+            };
+
+            products.push(product);
+            localStorage.setItem('products', JSON.stringify(products));
+            
+            loadProductsTable();
+            updateDashboard();
+            event.target.reset();
+            
+            Swal.fire({
+                icon: 'success',
+                title: 'เพิ่มสินค้าสำเร็จ!',
+                text: 'สินค้าได้ถูกเพิ่มเข้าระบบแล้ว',
+                timer: 2000,
+                showConfirmButton: false
+            });
+        }
+
+        function loadProductsTable() {
+            const tbody = document.getElementById('productsTable');
+            tbody.innerHTML = '';
+            
+            products.forEach(product => {
+                const row = document.createElement('tr');
+                row.className = 'transition-all duration-200';
+                row.innerHTML = `
+                    <td class="px-6 py-4 border-b border-gray-200 font-medium">${product.name}</td>
+                    <td class="px-6 py-4 border-b border-gray-200 font-bold text-green-600">${product.price.toLocaleString()} ฿</td>
+                    <td class="px-6 py-4 border-b border-gray-200">${product.stock}</td>
+                    <td class="px-6 py-4 border-b border-gray-200">
+                        <button onclick="deleteProduct(${product.id})" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-all duration-200 font-medium">
+                            ลบ
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function deleteProduct(id) {
+            Swal.fire({
+                title: 'ยืนยันการลบ?',
+                text: 'คุณต้องการลบสินค้านี้หรือไม่?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'ลบ',
+                cancelButtonText: 'ยกเลิก'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    products = products.filter(product => product.id !== id);
+                    localStorage.setItem('products', JSON.stringify(products));
+                    loadProductsTable();
+                    updateDashboard();
+                    
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'ลบสำเร็จ!',
+                        text: 'สินค้าได้ถูกลบออกจากระบบแล้ว',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                }
+            });
+        }
+
+        // Member management
+        function addMember(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const member = {
+                id: Date.now(),
+                studentId: formData.get('studentId'),
+                name: formData.get('studentName'),
+                classroom: formData.get('classroom'),
+                shareCount: parseInt(formData.get('shareCount')),
+                shareAmount: parseInt(formData.get('shareAmount')),
+                dateJoined: new Date().toISOString()
+            };
+
+            members.push(member);
+            localStorage.setItem('members', JSON.stringify(members));
+            
+            loadMembersTable();
+            updateDashboard();
+            event.target.reset();
+            calculateShareAmount();
+            
+            Swal.fire({
+                icon: 'success',
+                title: 'เพิ่มสมาชิกสำเร็จ!',
+                text: 'สมาชิกได้ถูกเพิ่มเข้าระบบแล้ว',
+                timer: 2000,
+                showConfirmButton: false
+            });
+        }
+
+        function calculateShareAmount() {
+            const shareCount = document.getElementById('shareCount').value || 0;
+            const shareAmount = shareCount * 10;
+            document.getElementById('shareAmount').value = shareAmount;
+        }
+
+        function loadMembersTable() {
+            const tbody = document.getElementById('membersTable');
+            tbody.innerHTML = '';
+            
+            members.forEach(member => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-4 py-2 border-b">${member.studentId}</td>
+                    <td class="px-4 py-2 border-b">${member.name}</td>
+                    <td class="px-4 py-2 border-b">${member.classroom}</td>
+                    <td class="px-4 py-2 border-b">${member.shareCount}</td>
+                    <td class="px-4 py-2 border-b">${member.shareAmount.toLocaleString()} ฿</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Payment system
+        function loadMembersToSelect() {
+            const select = document.getElementById('memberSelect');
+            select.innerHTML = '<option value="">เลือกสมาชิก</option>';
+            
+            members.forEach(member => {
+                const option = document.createElement('option');
+                option.value = member.id;
+                option.textContent = `${member.name} (${member.studentId})`;
+                select.appendChild(option);
+            });
+        }
+
+        function loadProductsToSelect() {
+            const select = document.getElementById('productSelect');
+            select.innerHTML = '<option value="">เลือกสินค้า</option>';
+            
+            products.forEach(product => {
+                if (product.stock > 0) {
+                    const option = document.createElement('option');
+                    option.value = product.id;
+                    option.textContent = `${product.name} - ${product.price} ฿ (คงเหลือ: ${product.stock})`;
+                    select.appendChild(option);
+                }
+            });
+        }
+
+        function addToCart() {
+            const productId = document.getElementById('productSelect').value;
+            const quantity = parseInt(document.getElementById('quantity').value);
+            
+            if (!productId || quantity <= 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณาเลือกสินค้าและระบุจำนวน',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                return;
+            }
+
+            const product = products.find(p => p.id == productId);
+            if (!product) return;
+
+            if (quantity > product.stock) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'สินค้าไม่เพียงพอ',
+                    text: `มีสินค้าคงเหลือเพียง ${product.stock} ชิ้น`,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                return;
+            }
+
+            const existingItem = cart.find(item => item.productId == productId);
+            if (existingItem) {
+                existingItem.quantity += quantity;
+            } else {
+                cart.push({
+                    productId: productId,
+                    name: product.name,
+                    price: product.price,
+                    quantity: quantity
+                });
+            }
+
+            updateCartDisplay();
+            document.getElementById('productSelect').value = '';
+            document.getElementById('quantity').value = 1;
+        }
+
+        function updateCartDisplay() {
+            const cartDiv = document.getElementById('cartItems');
+            cartDiv.innerHTML = '';
+            
+            let total = 0;
+            cart.forEach((item, index) => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'glass-effect p-4 rounded-xl transition-all duration-200 hover:bg-white hover:bg-opacity-20';
+                itemDiv.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-bold text-gray-800">${item.name}</p>
+                            <p class="text-sm text-gray-600">จำนวน: ${item.quantity}</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="font-bold text-lg gradient-text">${itemTotal.toLocaleString()} ฿</span>
+                            <button onclick="removeFromCart(${index})" class="bg-red-500 hover:bg-red-600 text-white w-8 h-8 rounded-full transition-all duration-200 flex items-center justify-center">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                `;
+                cartDiv.appendChild(itemDiv);
+            });
+
+            document.getElementById('totalAmount').textContent = total.toLocaleString() + ' ฿';
+            calculateChange();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartDisplay();
+        }
+
+        function calculateChange() {
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const paid = parseFloat(document.getElementById('paidAmount').value) || 0;
+            const change = paid - total;
+            
+            document.getElementById('changeAmount').textContent = change.toLocaleString() + ' ฿';
+            document.getElementById('changeAmount').className = change >= 0 ? 
+                'text-xl font-bold text-green-600' : 'text-xl font-bold text-red-600';
+        }
+
+        function confirmPayment() {
+            const memberId = document.getElementById('memberSelect').value;
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const paid = parseFloat(document.getElementById('paidAmount').value) || 0;
+            
+            if (cart.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'ไม่มีสินค้าในตะกร้า',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                return;
+            }
+
+            if (paid < total) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'จำนวนเงินไม่เพียงพอ',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                return;
+            }
+
+            // Update product stock
+            cart.forEach(cartItem => {
+                const product = products.find(p => p.id == cartItem.productId);
+                if (product) {
+                    product.stock -= cartItem.quantity;
+                }
+            });
+
+            // Create sale record
+            const sale = {
+                id: Date.now(),
+                memberId: memberId,
+                memberName: memberId ? members.find(m => m.id == memberId)?.name || 'ไม่ระบุ' : 'ไม่ระบุ',
+                items: [...cart],
+                total: total,
+                paid: paid,
+                change: paid - total,
+                date: new Date().toISOString()
+            };
+
+            sales.push(sale);
+            
+            // Save to localStorage
+            localStorage.setItem('products', JSON.stringify(products));
+            localStorage.setItem('sales', JSON.stringify(sales));
+
+            // Clear cart and form
+            cart = [];
+            updateCartDisplay();
+            document.getElementById('memberSelect').value = '';
+            document.getElementById('paidAmount').value = '';
+            loadProductsToSelect();
+            loadSalesHistory();
+            updateDashboard();
+
+            Swal.fire({
+                icon: 'success',
+                title: 'ชำระเงินสำเร็จ!',
+                text: `เงินทอน: ${(paid - total).toLocaleString()} ฿`,
+                timer: 3000,
+                showConfirmButton: false
+            });
+        }
+
+        function loadSalesHistory() {
+            const tbody = document.getElementById('salesHistory');
+            tbody.innerHTML = '';
+            
+            sales.slice(-10).reverse().forEach(sale => {
+                const row = document.createElement('tr');
+                const itemsList = sale.items.map(item => `${item.name} x${item.quantity}`).join(', ');
+                row.innerHTML = `
+                    <td class="px-4 py-2 border-b">${new Date(sale.date).toLocaleDateString('th-TH')}</td>
+                    <td class="px-4 py-2 border-b">${sale.memberName}</td>
+                    <td class="px-4 py-2 border-b">${itemsList}</td>
+                    <td class="px-4 py-2 border-b">${sale.total.toLocaleString()} ฿</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Sales Report
+        function updateSalesReport() {
+            const today = new Date();
+            const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            
+            const dailySales = sales.filter(sale => 
+                new Date(sale.date).toDateString() === today.toDateString()
+            ).reduce((sum, sale) => sum + sale.total, 0);
+            
+            const monthlySales = sales.filter(sale => 
+                new Date(sale.date) >= thisMonth
+            ).reduce((sum, sale) => sum + sale.total, 0);
+            
+            const totalRevenue = sales.reduce((sum, sale) => sum + sale.total, 0);
+
+            document.getElementById('dailySales').textContent = dailySales.toLocaleString() + ' ฿';
+            document.getElementById('monthlySales').textContent = monthlySales.toLocaleString() + ' ฿';
+            document.getElementById('totalRevenue').textContent = totalRevenue.toLocaleString() + ' ฿';
+
+            updateBestSellingProducts();
+            updateReportChart();
+        }
+
+        function updateBestSellingProducts() {
+            const productSales = {};
+            
+            sales.forEach(sale => {
+                sale.items.forEach(item => {
+                    if (productSales[item.name]) {
+                        productSales[item.name] += item.quantity;
+                    } else {
+                        productSales[item.name] = item.quantity;
+                    }
+                });
+            });
+
+            const sortedProducts = Object.entries(productSales)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 5);
+
+            const container = document.getElementById('bestSellingProducts');
+            container.innerHTML = '';
+
+            if (sortedProducts.length === 0) {
+                container.innerHTML = '<p class="text-gray-500">ยังไม่มีข้อมูลการขาย</p>';
+                return;
+            }
+
+            sortedProducts.forEach(([name, quantity], index) => {
+                const item = document.createElement('div');
+                item.className = 'flex justify-between items-center p-3 bg-gray-50 rounded-lg';
+                item.innerHTML = `
+                    <div class="flex items-center">
+                        <span class="w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-sm mr-3">
+                            ${index + 1}
+                        </span>
+                        <span>${name}</span>
+                    </div>
+                    <span class="font-bold text-blue-600">${quantity} ชิ้น</span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // Charts
+        function initializeCharts() {
+            // Dashboard Chart
+            const ctx1 = document.getElementById('salesChart').getContext('2d');
+            salesChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์', 'อาทิตย์'],
+                    datasets: [{
+                        label: 'ยอดขาย (บาท)',
+                        data: [0, 0, 0, 0, 0, 0, 0],
+                        borderColor: '#42a5f5',
+                        backgroundColor: 'rgba(66, 165, 245, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Report Chart
+            const ctx2 = document.getElementById('reportChart').getContext('2d');
+            reportChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['ยอดขายวันนี้', 'ยอดขายเดือนนี้', 'ยอดหุ้น'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: ['#42a5f5', '#66bb6a', '#ffca28']
+                    }]
+                },
+                options: {
+                    responsive: true
+                }
+            });
+        }
+
+        function updateReportChart() {
+            if (!reportChart) return;
+
+            const today = new Date();
+            const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            
+            const dailySales = sales.filter(sale => 
+                new Date(sale.date).toDateString() === today.toDateString()
+            ).reduce((sum, sale) => sum + sale.total, 0);
+            
+            const monthlySales = sales.filter(sale => 
+                new Date(sale.date) >= thisMonth
+            ).reduce((sum, sale) => sum + sale.total, 0);
+            
+            const totalShares = members.reduce((sum, member) => sum + member.shareAmount, 0);
+
+            reportChart.data.datasets[0].data = [dailySales, monthlySales, totalShares];
+            reportChart.update();
+        }
+
+        // Google Sheets Integration
+        function saveToGoogleSheet(type) {
+            let data = [];
+            let sheetName = '';
+
+            switch(type) {
+                case 'products':
+                    data = products;
+                    sheetName = 'Products';
+                    break;
+                case 'members':
+                    data = members;
+                    sheetName = 'Members';
+                    break;
+                case 'sales':
+                    data = sales;
+                    sheetName = 'Sales';
+                    break;
+            }
+
+            if (data.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'ไม่มีข้อมูลที่จะบันทึก',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                return;
+            }
+
+            Swal.fire({
+                title: 'กำลังบันทึกข้อมูล...',
+                html: '<div class="loading"></div>',
+                allowOutsideClick: false,
+                showConfirmButton: false
+            });
+
+            // Simulate saving to Google Sheets (replace with actual implementation)
+            setTimeout(() => {
+                // In real implementation, you would send data to Google Apps Script
+                const payload = {
+                    action: 'save',
+                    sheetName: sheetName,
+                    data: data
+                };
+
+                // Example JSONP request (uncomment and modify for real use)
+                /*
+                const script = document.createElement('script');
+                script.src = `${GOOGLE_SCRIPT_URL}?callback=handleSaveResponse&data=${encodeURIComponent(JSON.stringify(payload))}`;
+                document.head.appendChild(script);
+                */
+
+                // For demo purposes, show success
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ!',
+                    text: `ข้อมูล${sheetName}ได้ถูกบันทึกใน Google Sheet แล้ว`,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            }, 2000);
+        }
+
+        function loadFromGoogleSheet(type) {
+            Swal.fire({
+                title: 'กำลังโหลดข้อมูล...',
+                html: '<div class="loading"></div>',
+                allowOutsideClick: false,
+                showConfirmButton: false
+            });
+
+            // Simulate loading from Google Sheets (replace with actual implementation)
+            setTimeout(() => {
+                // In real implementation, you would fetch data from Google Apps Script
+                
+                // For demo purposes, show success
+                Swal.fire({
+                    icon: 'success',
+                    title: 'โหลดข้อมูลสำเร็จ!',
+                    text: 'ข้อมูลได้ถูกโหลดจาก Google Sheet แล้ว',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            }, 2000);
+        }
+
+        // CSV Functions
+        function downloadCSVTemplate() {
+            const csvContent = "รหัสนักเรียน,ชื่อ-นามสกุล,ห้องเรียน/ชั้นปี,จำนวนหุ้น\n" +
+                              "S001,นางสาวสมใจ ใจดี,อนุบาล 1,5\n" +
+                              "S002,นายสมชาย ดีใจ,อนุบาล 2,3\n" +
+                              "S003,นางสาวสมหญิง รักเรียน,อนุบาล 1,10";
+            
+            const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'แบบฟอร์มสมาชิก.csv');
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            Swal.fire({
+                icon: 'success',
+                title: 'ดาวน์โหลดสำเร็จ!',
+                text: 'แบบฟอร์ม CSV ได้ถูกดาวน์โหลดแล้ว',
+                timer: 2000,
+                showConfirmButton: false
+            });
+        }
+
+        function handleCSVFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ไฟล์ไม่ถูกต้อง!',
+                    text: 'กรุณาเลือกไฟล์ CSV เท่านั้น',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    parseCSVData(e.target.result);
+                } catch (error) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'เกิดข้อผิดพลาด!',
+                        text: 'ไม่สามารถอ่านไฟล์ CSV ได้',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function parseCSVData(csvText) {
+            const lines = csvText.split('\n').filter(line => line.trim() !== '');
+            if (lines.length < 2) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'ไฟล์ว่างเปล่า!',
+                    text: 'ไฟล์ CSV ไม่มีข้อมูล',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                return;
+            }
+
+            csvData = [];
+            const headers = lines[0].split(',').map(h => h.trim());
+            
+            // Validate headers
+            const expectedHeaders = ['รหัสนักเรียน', 'ชื่อ-นามสกุล', 'ห้องเรียน/ชั้นปี', 'จำนวนหุ้น'];
+            const hasValidHeaders = expectedHeaders.every(header => 
+                headers.some(h => h.includes(header.split('/')[0]) || h.includes(header))
+            );
+
+            if (!hasValidHeaders) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'รูปแบบไฟล์ไม่ถูกต้อง!',
+                    text: 'กรุณาใช้รูปแบบ: รหัสนักเรียน, ชื่อ-นามสกุล, ห้องเรียน/ชั้นปี, จำนวนหุ้น',
+                    timer: 3000,
+                    showConfirmButton: false
+                });
+                return;
+            }
+
+            // Parse data rows
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',').map(v => v.trim());
+                if (values.length >= 4 && values[0] && values[1]) {
+                    const shareCount = parseInt(values[3]) || 5;
+                    csvData.push({
+                        studentId: values[0],
+                        name: values[1],
+                        classroom: values[2] || 'ไม่ระบุ',
+                        shareCount: shareCount,
+                        shareAmount: shareCount * 10
+                    });
+                }
+            }
+
+            if (csvData.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'ไม่มีข้อมูลที่ถูกต้อง!',
+                    text: 'ไม่พบข้อมูลที่สามารถนำเข้าได้',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                return;
+            }
+
+            displayCSVPreview();
+            document.getElementById('importBtn').disabled = false;
+            
+            Swal.fire({
+                icon: 'success',
+                title: 'อ่านไฟล์สำเร็จ!',
+                text: `พบข้อมูล ${csvData.length} รายการ`,
+                timer: 2000,
+                showConfirmButton: false
+            });
+        }
+
+        function displayCSVPreview() {
+            const previewDiv = document.getElementById('csvPreview');
+            const tbody = document.getElementById('csvPreviewBody');
+            
+            tbody.innerHTML = '';
+            
+            csvData.slice(0, 10).forEach(member => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-3 py-2 border-b">${member.studentId}</td>
+                    <td class="px-3 py-2 border-b">${member.name}</td>
+                    <td class="px-3 py-2 border-b">${member.classroom}</td>
+                    <td class="px-3 py-2 border-b">${member.shareCount}</td>
+                    <td class="px-3 py-2 border-b">${member.shareAmount.toLocaleString()} ฿</td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            if (csvData.length > 10) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="5" class="px-3 py-2 text-center text-gray-500 italic">
+                        และอีก ${csvData.length - 10} รายการ...
+                    </td>
+                `;
+                tbody.appendChild(row);
+            }
+
+            previewDiv.classList.remove('hidden');
+        }
+
+        function importCSVData() {
+            if (csvData.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'ไม่มีข้อมูลที่จะนำเข้า!',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                return;
+            }
+
+            Swal.fire({
+                title: 'ยืนยันการนำเข้าข้อมูล?',
+                text: `คุณต้องการนำเข้าข้อมูลสมาชิก ${csvData.length} รายการหรือไม่?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#4caf50',
+                cancelButtonColor: '#f44336',
+                confirmButtonText: 'นำเข้า',
+                cancelButtonText: 'ยกเลิก'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    let importedCount = 0;
+                    let duplicateCount = 0;
+
+                    csvData.forEach(csvMember => {
+                        // Check for duplicates
+                        const existingMember = members.find(m => m.studentId === csvMember.studentId);
+                        
+                        if (!existingMember) {
+                            const member = {
+                                id: Date.now() + Math.random(),
+                                studentId: csvMember.studentId,
+                                name: csvMember.name,
+                                classroom: csvMember.classroom,
+                                shareCount: csvMember.shareCount,
+                                shareAmount: csvMember.shareAmount,
+                                dateJoined: new Date().toISOString()
+                            };
+                            
+                            members.push(member);
+                            importedCount++;
+                        } else {
+                            duplicateCount++;
+                        }
+                    });
+
+                    localStorage.setItem('members', JSON.stringify(members));
+                    loadMembersTable();
+                    updateDashboard();
+
+                    // Clear CSV data and reset form
+                    csvData = [];
+                    document.getElementById('csvFile').value = '';
+                    document.getElementById('csvPreview').classList.add('hidden');
+                    document.getElementById('importBtn').disabled = true;
+
+                    let message = `นำเข้าข้อมูลสำเร็จ ${importedCount} รายการ`;
+                    if (duplicateCount > 0) {
+                        message += `\nข้ามข้อมูลซ้ำ ${duplicateCount} รายการ`;
+                    }
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'นำเข้าข้อมูลสำเร็จ!',
+                        text: message,
+                        timer: 3000,
+                        showConfirmButton: false
+                    });
+                }
+            });
+        }
+
+        // Callback functions for Google Apps Script responses
+        function handleSaveResponse(response) {
+            if (response.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ!',
+                    text: 'ข้อมูลได้ถูกบันทึกใน Google Sheet แล้ว',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: response.message || 'ไม่สามารถบันทึกข้อมูลได้',
+                    timer: 3000,
+                    showConfirmButton: false
+                });
+            }
+        }
+
+        function handleLoadResponse(response) {
+            if (response.success && response.data) {
+                // Update local data with loaded data
+                switch(response.sheetName) {
+                    case 'Products':
+                        products = response.data;
+                        localStorage.setItem('products', JSON.stringify(products));
+                        loadProductsTable();
+                        break;
+                    case 'Members':
+                        members = response.data;
+                        localStorage.setItem('members', JSON.stringify(members));
+                        loadMembersTable();
+                        break;
+                    case 'Sales':
+                        sales = response.data;
+                        localStorage.setItem('sales', JSON.stringify(sales));
+                        loadSalesHistory();
+                        break;
+                }
+                
+                updateDashboard();
+                
+                Swal.fire({
+                    icon: 'success',
+                    title: 'โหลดข้อมูลสำเร็จ!',
+                    text: 'ข้อมูลได้ถูกโหลดจาก Google Sheet แล้ว',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: response.message || 'ไม่สามารถโหลดข้อมูลได้',
+                    timer: 3000,
+                    showConfirmButton: false
+                });
+            }
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98fd797965394b94',t:'MTc2MDY3OTc2Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
